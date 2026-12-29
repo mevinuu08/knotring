@@ -77,7 +77,19 @@ Extension files are treated as hostile: their code is never run, damaged or over
 
 Measured on December 29, 2026. Everything can be repeated with the scripts in this folder.
 
-@@NUMBERS@@
+**Does it raise false alarms?** We compared 167 real, ordinary updates of 56 well-known open-source extensions.
+
+| Result | Updates |
+| --- | --- |
+| Worth a look | 6 (3.6%) |
+| Good to know | 30 (18%) |
+| Routine or nothing notable | 131 (78%) |
+
+Five of the six showed a real change of the kind it should report, such as starting to run on every website. One was debatable: code inside a well-known library. The rules were adjusted while looking at one half of these updates (4 of 84 worth a look). The other half was measured afterwards, without changing the rules (2 of 83).
+
+**Does it find bad changes?** We wrote 15 harmless example pairs that imitate documented incidents, with 51 planted changes. All 51 are found. Then we hid six kinds of tricks inside the code of real extensions, during a real update, 301 times in total. 299 were marked "worth a look". The other two were shown at a lower level.
+
+**Is it fast?** On a shared computer with four processor cores: 2 to 5 seconds for most comparisons, 11 seconds for a very large ad blocker (32 MB). First look at 15 real extensions: 30 seconds. After that, a quick look every minute takes a few thousandths of a second. Comparing the largest extensions can use about 1 GB of memory for a moment, so an old phone may fail on those.
 
 ## What it cannot do
 
