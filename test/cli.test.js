@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { ATTACKS, ORDINARY } from './samples.js';
+import { zip, crx } from './pack.js';
+import { pretendHome } from './profile.js';
+
+// PROGRAM can point to the stand-alone build, to run the same tests on it.
+const program = process.env.PROGRAM ? [path.resolve(process.env.PROGRAM)] : [process.execPath, fileURLToPath(new URL('../bin/update-watcher.js', import.meta.url))];
+const start = (h, args) => spawn(program[0], [...program.slice(1), ...args], { env: { ...process.env, HOME: h.home, USERPROFILE: h.home, APPDATA: path.join(h.home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(h.home, 'AppData', 'Local'), XDG_CONFIG_HOME: '', UPDATE_WATCHER_HOME: path.join(h.home, 'private'), NO_COLOR: '1' } });
+const cli = (h, ...args) => new Promise((ok) => { const c = start(h, args); let out = '', err = ''; c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { err += d; }); c.on('close', (code) => ok({ code, out, err })); });
+const using = (fn) => async () => { const h = pretendHome(); try { await fn(h); } finally { h.done(); } };
+const lens = ATTACKS['lens tool: safety headers removed, code from a server'];
+const save = (h, name, bytes) => { const f = path.join(h.home, name); writeFileSync(f, bytes); return f; };
+
+test('compare: words, JSON, page file and exit codes', using(async (h) => {
+  const a = save(h, 'a.crx', crx(lens.old)), b = save(h, 'b.zip', zip(lens.new)), page = path.join(h.home, 'r.html');
+  const [text, json, fail, bad, one, option] = await Promise.all([cli(h, 'compare', a, b, '--all'), cli(h, 'compare', a, b, '--json', '--html', page), cli(h, 'compare', a, b, '--fail-on', 'look', '--quiet'), cli(h, 'compare', a, save(h, 'c.crx', 'nonsense'), '--json'), cli(h, 'compare', a), cli(h, '--nope')]);
+  assert.equal(text.code, 0); assert.match(text.out, /WORTH A LOOK/); assert.match(text.out, /rules\.json/);
+  const report = JSON.parse(json.out);
+  assert.equal(report.schema, 'update-watcher/report@1'); assert.equal(report.level, 3);
+  assert.match(readFileSync(page, 'utf8'), /"mode":"report"/);
+  assert.deepEqual([fail.code, fail.out], [3, '']);
+  assert.equal(bad.code, 1); assert.ok(JSON.parse(bad.out).error);
+  assert.deepEqual([one.code, option.code], [2, 2]);
+}));
+
+test('an ordinary update passes --fail-on look', using(async (h) => {
+  const o = Object.values(ORDINARY)[0];
+  assert.equal((await cli(h, 'compare', save(h, 'a.zip', zip(o.old)), save(h, 'b.zip', zip(o.new)), '--fail-on', 'look')).code, 0);
+}));
+
+test('names cannot control the terminal or break out of a saved page', using(async (h) => {
+  const nasty = '\u001b[2J\u202e</script><script>alert(1)</script>';
+  const files = (version, more = {}) => zip({ 'manifest.json': { manifest_version: 3, name: nasty, version, ...more }, ...(more.permissions ? { 'a.js': 'chrome.cookies.getAll({})' } : {}) });
+  const page = path.join(h.home, 'r.html');
+  const r = await cli(h, 'compare', save(h, 'a.zip', files('1')), save(h, 'b.zip', files('2', { permissions: ['cookies'], author: nasty })), '--html', page, '--all');
+  assert.equal(r.code, 0); assert.ok(!/[\u001b\u202e]/.test(r.out));
+  assert.ok(!readFileSync(page, 'utf8').includes('<script>alert(1)'));
+}));
+
+test('check, list, show, copy, startup and forget', using(async (h) => {
+  h.chromium('chrome', lens.old);
+  const first = await cli(h, 'check');
+  assert.match(first.out, /first time/); assert.match(first.out, /starting point/);
+  h.chromium('chrome', lens.new);
+  const second = JSON.parse((await cli(h, 'check', '--json')).out);
+  assert.equal(second.updates.length, 1); assert.equal(second.updates[0].level, 3);
+  const list = await cli(h, 'list'); assert.match(list.out, /5\.7 -> 5\.8/);
+  assert.match((await cli(h, 'show', '1')).out, /WORTH A LOOK/); assert.equal((await cli(h, 'show', '7')).code, 2);
+  const target = path.join(h.home, 'saved');
+  assert.equal((await cli(h, 'copy', 'lens tool', '5.7', target)).code, 0); assert.ok(existsSync(path.join(target, 'manifest.json')));
+  assert.equal((await cli(h, 'copy', 'lens tool', '5.7', target)).code, 1);
+  await cli(h, 'startup', 'on'); assert.match((await cli(h, 'startup')).out, /is on/); await cli(h, 'startup', 'off'); assert.match((await cli(h, 'startup')).out, /is off/);
+  assert.equal((await cli(h, 'forget')).code, 2); assert.ok(existsSync(path.join(h.home, 'private', 'library.json')));
+  assert.equal((await cli(h, 'forget', '--yes')).code, 0); assert.ok(!existsSync(path.join(h.home, 'private', 'library.json')));
+}));
+
+test('opening the page: one program at a time, and it stops cleanly', { skip: process.platform === 'win32' }, using(async (h) => {
+  h.chromium('chrome', lens.old);
+  const c = start(h, ['--no-open']);
+  let out = '';
+  const address = await new Promise((ok, no) => { c.stdout.on('data', (d) => { out += d; const m = /http:\/\/127\.0\.0\.1:\d+\/\S+\//.exec(out); if (m) ok(m[0]); }); c.on('close', () => no(new Error('stopped early: ' + out))); });
+  const page = await (await fetch(address)).text();
+  assert.match(page, /"mode":"app"/);
+  await fetch(address + 'api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(Object.keys((await (await fetch(address + 'api/state')).json()).extensions).length, 1);
+  const again = await cli(h, '--no-open');
+  assert.match(again.out, /already running/); assert.ok(again.out.includes(address));
+  const done = new Promise((ok) => c.on('close', ok));
+  c.kill('SIGTERM');
+  assert.equal(await done, 0); assert.ok(!existsSync(path.join(h.home, 'private', 'running.json')));
+}));

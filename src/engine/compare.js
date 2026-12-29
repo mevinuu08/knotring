@@ -102,7 +102,7 @@ export function compare(oldSnap, newSnap) {
     add({
       code: 'permission.' + p, area: 'access', level: wasOptional ? Math.min(KNOW, words?.level ?? KNOW) : words?.level ?? KNOW,
       title: words ? `It can now ${words.can}` : `It asks for a new permission: ${p}`,
-      why: `${words?.quiet && chromium && words.level > 1 ? 'Chrome does not ask you about this permission when an update adds it. ' : ''}${uses.length ? `The code uses it in ${count(uses.length, 'place')}.` : words?.level > 1 ? 'We found no code that uses it directly yet.' : ''}`.trim() || 'A common permission.',
+      why: `${words?.quiet && chromium && words.level > 1 ? 'Chrome does not ask you about this permission when an update adds it. ' : ''}${uses.length ? `The code uses it in ${count(uses.length, 'place')}.` : /^declarativeNetRequest/.test(p) && B.m.rules.length ? 'It comes with a list of rules for this.' : words?.level > 1 ? 'We found no code that uses it directly yet.' : ''}`.trim() || 'A common permission.',
       evidence: [inManifest(p), ...places(uses).slice(0, 3)], before: wasOptional ? 'It could only ask you for this' : missing, technical: `permission "${p}"`,
     });
   }
@@ -182,7 +182,7 @@ export function compare(oldSnap, newSnap) {
     }
     const working = f.items.filter((i) => !refused(kind, i));
     if (!working.length) {
-      if (f.how === 'first') add({ code: 'runs.refused', area: 'code', level: ROUTINE, title: 'Contains code the browser will refuse to run', why: 'Some code would turn text into running code, but the extension’s safety settings block that here. This usually comes along with a library.', evidence: places(f.items), before: beforeText(f.how) });
+      if (f.how === 'first') add({ code: 'runs.refused', area: 'code', level: ROUTINE, title: 'It contains code the browser will refuse to run', why: 'Some code would turn text into running code, but the extension’s safety settings block that here. This usually comes along with a library.', evidence: places(f.items), before: beforeText(f.how) });
       continue;
     }
     f.items = working;
@@ -232,7 +232,7 @@ export function compare(oldSnap, newSnap) {
   const strips = newSnap.extra.filter((e) => e.k === 'strips' && !oldRules.has(ruleKey(e)));
   if (strips.length) {
     const guards = strips.filter((e) => /content-security|x-frame/.test(e.d));
-    add({ code: 'rules.strip', area: 'settings', level: guards.length && guards.some((e) => e.everywhere) ? LOOK : KNOW, title: 'It removes safety settings from websites', why: `Websites send ${andList([...new Set(strips.map((e) => e.d))])} to protect their visitors. A new rule takes that away${strips.some((e) => e.everywhere) ? ' on every site it can reach' : ''}.`, evidence: strips.slice(0, MAX_PLACES).map(rule) });
+    add({ code: 'rules.strip', area: 'settings', level: guards.length && guards.some((e) => e.everywhere) ? LOOK : KNOW, title: 'It removes safety settings from websites', why: `Websites send ${andList([...new Set(strips.map((e) => e.d))])} to protect their visitors. A new rule takes that away${strips.some((e) => e.everywhere) ? ' on every site it can reach' : ''}.`, evidence: strips.filter((e, i) => strips.findIndex((o) => o.path === e.path && o.rule === e.rule) === i).slice(0, MAX_PLACES).map(rule) });
   }
   const headerCode = (X) => (X.behaviours.has('api:rules') || X.behaviours.has('api:webRequest')) ? ['content-security-policy', 'x-frame-options'].flatMap((h) => X.behaviours.get('header:' + h) ?? []) : [];
   const headersNow = headerCode(B);
@@ -276,7 +276,8 @@ export function compare(oldSnap, newSnap) {
     can: abilities(B.m), format: { old: oldSnap.type, new: newSnap.type },
   };
 }
-const AREAS = ['access', 'data', 'network', 'code', 'settings', 'owner'];
+// Within one level, the changes that can do most harm come first.
+const AREAS = ['code', 'data', 'settings', 'access', 'network', 'owner'];
 
 function verdict(level, findings) {
   const n = findings.filter((f) => f.level === level).length;
@@ -373,7 +374,7 @@ function unchanged(A, B, findings) {
   return checks.map(([name, same]) => ({ name, same }));
 }
 
-function abilities(m) {
+export function abilities(m) {
   const out = [];
   const sites = [...m.sites, ...m.contentScripts.flatMap((c) => c.matches)];
   if (sites.some(isEverySite)) out.push('see and change every website'); else if (sites.length) out.push(`see and change ${count(new Set(sites.map((s) => patternHost(s) ?? s)).size, 'website')}`);

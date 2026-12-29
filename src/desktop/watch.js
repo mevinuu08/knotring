@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { findExtensions, deepStamp, browserFolders } from './browsers.js';
 import { openPath } from './open.js';
-import { takeSnapshot, compare } from '../engine/index.js';
+import { takeSnapshot, compare, abilities } from '../engine/index.js';
 import { LOOK } from '../engine/compare.js';
 import { ownersOf } from './owners.js';
 
@@ -60,7 +60,7 @@ export async function check(library, { folders = browserFolders(), pool, deep = 
       const m = snap.manifest;
       const e = data.extensions[key] ??= { key, id: ext.id, engine: ext.engine, name: m.name, firstSeen: time, versions: [], reports: [], places: {} };
       const isNew = !e.places[place];
-      e.name = m.name; e.version = m.version;
+      e.name = m.name; e.version = m.version; e.can = abilities(m);
       e.places[place] = { browser: ext.browser, browserName: ext.browserName, profile: ext.profileName, version: m.version, stamp: ext.stamp, deep: digest, fingerprint };
       if (!e.versions.some((v) => v.fingerprint === fingerprint)) e.versions.push({ version: m.version, fingerprint, seen: time, kept: true });
       const owner = askNow.get(key);

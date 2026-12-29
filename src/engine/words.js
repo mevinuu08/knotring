@@ -97,16 +97,16 @@ export const LISTENS = {
 };
 
 export const RUNS = {
-  'remote-script': { title: 'Loads code from the internet', does: 'loads a script from the internet. That code can change at any time without another update', level: 3 },
-  eval: { title: 'Runs text as code', does: 'turns text into running code. The text can come from anywhere, so the update alone does not show what will run', level: 3 },
-  'new-function': { title: 'Runs text as code', does: 'turns text into running code. The text can come from anywhere, so the update alone does not show what will run', level: 3 },
-  'timer-text': { title: 'Runs text as code', does: 'hands text to a timer, which runs it as code', level: 3 },
-  'inline-script': { title: 'Writes scripts into pages', does: 'builds a script from text and adds it to a page', level: 3 },
-  'handler-text': { title: 'Runs text as code', does: 'attaches text to a page element so that it runs as code, a known way around normal protections', level: 3 },
-  'inject-text': { title: 'Puts text into pages as code', does: 'puts code built from text into web pages', level: 3 },
-  'debugger-code': { title: 'Runs code through developer tools', does: 'uses developer-tool powers to run code inside pages', level: 3 },
-  'user-script': { title: 'Runs outside scripts', does: 'runs scripts that are not part of the extension', level: 2 },
-  'script-from-variable': { title: 'Adds a script whose address is decided while running', does: 'adds a script to a page from an address worked out while running', level: 1 },
+  'remote-script': { title: 'It loads code from the internet', does: 'loads a script from the internet. That code can change at any time without another update', level: 3 },
+  eval: { title: 'It runs text as code', does: 'turns text into running code. The text can come from anywhere, so the update alone does not show what will run', level: 3 },
+  'new-function': { title: 'It runs text as code', does: 'turns text into running code. The text can come from anywhere, so the update alone does not show what will run', level: 3 },
+  'timer-text': { title: 'It runs text as code', does: 'hands text to a timer, which runs it as code', level: 3 },
+  'inline-script': { title: 'It writes scripts into pages', does: 'builds a script from text and adds it to a page', level: 3 },
+  'handler-text': { title: 'It runs text as code', does: 'attaches text to a page element so that it runs as code, a known way around normal protections', level: 3 },
+  'inject-text': { title: 'It puts text into pages as code', does: 'puts code built from text into web pages', level: 3 },
+  'debugger-code': { title: 'It runs code through developer tools', does: 'uses developer-tool powers to run code inside pages', level: 3 },
+  'user-script': { title: 'It runs outside scripts', does: 'runs scripts that are not part of the extension', level: 2 },
+  'script-from-variable': { title: 'It adds a script whose address is decided while running', does: 'adds a script to a page from an address worked out while running', level: 1 },
 };
 
 export const ROLE = {

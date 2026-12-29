@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{policy}}">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfcf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11180f" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="See what a browser extension update really changed, in plain language. Works on this device only.">
+<title>{{name}}</title>
+<link rel="icon" href="{{icon}}">
+<style>{{style}}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><a class="brand" href="#">{{name}}</a><nav aria-label="Main"></nav></header>
+<main id="main" tabindex="-1"><noscript><p class="band">This page needs JavaScript to compare files. Everything runs on your own device.</p></noscript></main>
+<div id="live" class="away" role="status"></div>
+<script type="application/json" id="start">{"mode":"page"}</script>
+<script>{{script}}</script>
+</body>
+</html>

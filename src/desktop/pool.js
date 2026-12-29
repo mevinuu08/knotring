@@ -41,7 +41,8 @@ export class Pool {
   give(worker, job) {
     const finish = (result, broken) => {
       clearTimeout(timer);
-      worker.removeAllListeners();
+      worker.off('message', answer); // only our own: the thread needs its built-in ones
+      worker.off('error', broke);
       if (broken) { this.all.delete(worker); worker.terminate(); } else { worker.unref(); this.idle.push(worker); }
       job.resolve(result);
       this.pump();
@@ -49,8 +50,10 @@ export class Pool {
     const giveUp = (why) => finish({ ...analyseAsText(job.source, why), blobs: [] }, true);
     const timer = setTimeout(() => giveUp('it took too long to read'), TIME_LIMIT);
     worker.ref();
-    worker.once('message', ({ result }) => finish(result, false));
-    worker.once('error', () => giveUp('it needed too much memory to read'));
+    const answer = ({ result }) => finish(result, false);
+    const broke = () => giveUp('it needed too much memory to read');
+    worker.once('message', answer);
+    worker.once('error', broke);
     worker.postMessage({ id: this.next++, source: job.source });
   }
 

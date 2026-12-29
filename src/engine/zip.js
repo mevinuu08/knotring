@@ -8,8 +8,13 @@ const latin = new TextDecoder('latin1');
 
 /** Unpack raw deflate data, giving up as soon as it passes `cap` bytes. */
 let inflate = async (data, cap) => {
-  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  const reader = stream.getReader();
+  // Written by hand instead of through a Blob: Safari cannot read a Blob inside a worker
+  // when the page was opened as a file.
+  const unpacker = new DecompressionStream('deflate-raw');
+  const writer = unpacker.writable.getWriter();
+  writer.write(data).catch(() => {}); // a problem also shows up on the reading side
+  writer.close().catch(() => {});
+  const reader = unpacker.readable.getReader();
   const parts = [];
   let size = 0;
   for (;;) {
