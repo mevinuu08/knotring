@@ -1,11 +1,15 @@
 // The desktop program's own page, reachable only from this computer.
 import { createServer } from 'node:http';
+import { mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { setStartup, startsUp } from './system.js';
 import { PackageError } from '../engine/limits.js';
 
 /** `actions.check()` runs a round now. Resolves to {address, close}. */
-export async function serve({ library, page, actions, port = 0, startup = { get: startsUp, set: setStartup } }) {
+export async function serve({ library, page, actions, port = 0, startup = { get: startsUp, set: setStartup }, downloads = path.join(homedir(), 'Downloads') }) {
   await library.ready();
   const key = randomBytes(24).toString('base64url');
   let problems = [];
@@ -16,13 +20,25 @@ export async function serve({ library, page, actions, port = 0, startup = { get:
     const data = await library.read();
     return { extensions: data.extensions, settings: data.settings, lastCheck: data.lastCheck, places: data.places, problems, folder: library.folder, size: await library.size(), startup: await startup.get() };
   };
+  const oldCopy = (e, report) => e?.versions.findLast((v) => v.kept && v.version === report.from);
   const routes = {
     'GET state': state,
     'GET report': async (_, id) => {
       const report = await library.report(id);
       if (!report) return null;
       const e = (await library.read()).extensions[report.key];
-      return { ...report, versions: e?.versions.length ?? 2, reviewed: !!e?.reports.find((r) => r.id === id)?.reviewed };
+      return { ...report, versions: e?.versions.length ?? 2, reviewed: !!e?.reports.find((r) => r.id === id)?.reviewed, keptOld: !!oldCopy(e, report) };
+    },
+    'POST copy': async ({ id }) => {
+      const report = await library.report(String(id));
+      const old = report && oldCopy((await library.read()).extensions[report.key], report);
+      if (!old) return null;
+      const name = `${report.name} ${report.from}`.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80) || 'extension';
+      await mkdir(downloads, { recursive: true });
+      let folder = path.join(downloads, name);
+      for (let n = 2; existsSync(folder); n++) folder = path.join(downloads, `${name} (${n})`);
+      await library.copyOut(old.fingerprint, folder);
+      return { folder };
     },
     'POST check': async () => { const r = await actions.check(); if (r) problems = r.problems; return { ok: !!r }; },
     'POST reviewed': async ({ id }) => library.change((data) => { for (const e of Object.values(data.extensions)) for (const r of e.reports) if (r.id === id) r.reviewed = true; return { ok: true }; }),

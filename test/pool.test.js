@@ -15,3 +15,8 @@ test('an identical script is read once', async () => {
   assert.equal(pool.study('alert(1)', 'same'), pool.study('alert(1)', 'same'));
   await pool.close();
 });
+test('a closed pool can be used again', async () => {
+  const pool = new Pool(1), big = `eval(name);\n${'// filler line for a big script\n'.repeat(2500)}`;
+  await pool.study(big); await pool.close(); assert.equal(pool.all.size, 0);
+  assert.ok((await pool.study(big)).facts.length); await pool.close();
+});

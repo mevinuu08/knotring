@@ -83,6 +83,7 @@ input:focus-visible + .button, .button:has(+ input:focus-visible) { outline: 3px
 .changes > * + * { margin-top: clamp(34px, 4vw, 56px); }
 .group { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 0 40px; }
 details.group { display: block; }
+.advice { padding-top: 0; } .advice .group { border-top: 1.5px solid var(--line); padding-top: clamp(30px, 4vw, 52px); } .steps { max-width: 43em; } .steps li { padding: 0 0 18px 32px; position: relative; } .steps li::before { content: ''; position: absolute; left: 1px; top: 7px; width: 13px; height: 13px; border-radius: 45% 55% 50% 50% / 60% 45% 55% 40%; background: var(--sapline); } .steps .buttons { margin-top: 12px; }
 .group.l3 h2 { color: var(--berry); } .group.l2 h2 { color: var(--gold); }
 .change { padding: 22px 0; border-bottom: 1.5px solid var(--line); }
 .change:first-child { padding-top: 4px; } .change:last-child { border: 0; }

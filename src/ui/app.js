@@ -50,7 +50,8 @@ async function route() {
       if (report) {
         const back = h('a', { class: 'back', href: id === 'latest' ? '#compare' : '#home', text: id === 'latest' ? 'Compare two others' : 'All extensions' });
         const reviewed = id !== 'latest' && report.level === 3 && !report.reviewed && h('button', { type: 'button', onclick: async () => { await call('reviewed', { id }); location.hash = '#home'; }, text: 'I have looked at this' });
-        put(reportView(report, { versions: report.versions ?? 2, back, actions: [reviewed, saveButton(report)] }), { title: report.name });
+        const restore = id !== 'latest' && report.keptOld && h('button', { type: 'button', class: 'quiet', text: `Save version ${report.from}`, onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { const { folder } = await call('copy', { id }); b.replaceWith(h('p', { role: 'status', text: `Saved in ${folder}` })); } catch (error) { b.disabled = false; b.after(h('p', { class: 'error', role: 'alert', text: error.message })); } } });
+        put(reportView(report, { restore, versions: report.versions ?? 2, back, actions: [reviewed, saveButton(report)] }), { title: report.name });
         return;
       }
     }

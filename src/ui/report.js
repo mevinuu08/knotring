@@ -4,7 +4,7 @@ import { slice, AREAS } from './slice.js';
 
 const GROUPS = [[3, 'Worth a look'], [2, 'Good to know'], [1, 'Routine']];
 
-export function reportView(report, { versions = 2, actions = [], back = null } = {}) {
+export function reportView(report, { versions = 2, actions = [], back = null, restore = null } = {}) {
   const wide = report.findings.filter((f) => f.level === 3).length;
   const mood = report.level === 3 ? 'look' : report.level === 2 ? 'know' : 'calm';
   const items = new Map();
@@ -42,6 +42,7 @@ export function reportView(report, { versions = 2, actions = [], back = null } =
         return group;
       }),
       !report.findings.length && h('p', { class: 'calmtext', text: 'The files may have changed, but not in a way that gives the extension new abilities, new connections or new ways to run code.' })),
+    report.level === 3 && advice(report, restore),
     h('div', { class: 'band lower' },
       h('div', { class: 'cols' },
         h('section', {}, h('h2', { text: 'What we compared' }), h('ul', { class: 'checks' }, report.same.map((c) => h('li', { class: c.same ? 'same' : 'diff' }, h('span', { text: c.name }), h('b', { text: c.same ? 'Same as before' : 'Changed' }))))),
@@ -52,6 +53,15 @@ export function reportView(report, { versions = 2, actions = [], back = null } =
     h('p', { class: 'band foot', text: 'This report shows what changed. It does not say that an extension is safe or dangerous: an honest update can look unusual, and a clever trick can stay unseen.' }));
   view.openChange = open;
   return view;
+}
+
+function advice(report, restore) {
+  return h('section', { class: 'band advice', 'aria-labelledby': 'next' }, h('div', { class: 'group' }, h('h2', { id: 'next', text: 'What you can do' }),
+    h('ol', { class: 'steps' },
+      h('li', {}, h('strong', { text: 'Ask whether it fits.' }), ' A new feature often needs new access. The extension’s store page or its “what’s new” notes may explain it.'),
+      h('li', {}, h('strong', { text: 'Not sure? Turn it off for now.' }), ' Your browser’s extensions page has a switch for each one. Turning it off keeps its settings.'),
+      h('li', {}, h('strong', { text: 'Worried about what it could read?' }), ' Remove it, sign out of important websites and sign in again. That ends sessions someone may have copied.'),
+      restore && h('li', {}, h('strong', { text: `Version ${report.from} is still here.` }), ' You can save it as a folder, to compare it, show it to someone or load it by hand.', h('div', { class: 'buttons' }, restore)))));
 }
 
 function finding(f, startOpen, items) {
@@ -72,7 +82,7 @@ function finding(f, startOpen, items) {
 function lead(report) {
   if (report.level < 2) return report.verdict.text;
   const top = report.findings.filter((f) => f.level === report.level).slice(0, 2).map((f) => f.title);
-  return `${report.level === 3 ? 'Above all' : 'You may still want to know'}: ${top.map((t, i) => (i ? t.charAt(0).toLowerCase() + t.slice(1) : t)).join(', and ')}.`;
+  return `${report.level === 3 ? 'Above all' : 'You may still want to know'}: ${top.map((t) => t.charAt(0).toLowerCase() + t.slice(1)).join(', and ')}.`;
 }
 
 function files(st) {

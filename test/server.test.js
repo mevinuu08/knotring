@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { serve } from '../src/desktop/server.js';
 import { check } from '../src/desktop/watch.js';
 import { ATTACKS } from './samples.js';
@@ -18,7 +20,7 @@ async function using(fn) {
   const h = pretendHome();
   let startup = false;
   const look = () => check(h.library, { folders: h.folders });
-  const server = await serve({ library: h.library, page: PAGE, actions: { check: look }, startup: { get: async () => startup, set: async (on) => { startup = on; } } });
+  const server = await serve({ library: h.library, page: PAGE, actions: { check: look }, startup: { get: async () => startup, set: async (on) => { startup = on; } }, downloads: path.join(h.home, 'Downloads') });
   try { await fn(h, server.address, look, () => startup); } finally { await server.close(); h.done(); }
 }
 const json = { 'content-type': 'application/json' };
@@ -33,6 +35,8 @@ test('the page, list, report, settings and "reviewed" work', () => using(async (
   assert.equal(ext.reports.length, 1); assert.ok(ext.can.length > 0);
   const id = ext.reports[0].id;
   assert.equal(JSON.parse((await ask(at + 'api/report/' + id)).text).level, 3);
+  for (const end of ['Lens Tool 5.7', 'Lens Tool 5.7 (2)']) { const { folder } = JSON.parse((await ask(at + 'api/copy', { method: 'POST', headers: json, body: JSON.stringify({ id }) })).text); assert.equal(folder, path.join(h.home, 'Downloads', end)); assert.ok(existsSync(path.join(folder, 'manifest.json'))); }
+  assert.equal((await ask(at + 'api/copy', { method: 'POST', headers: json, body: '{"id":"../x"}' })).status, 404);
   await ask(at + 'api/reviewed', { method: 'POST', headers: json, body: JSON.stringify({ id }) });
   assert.equal(Object.values((await state()).extensions)[0].reports[0].reviewed, true);
   await ask(at + 'api/settings', { method: 'POST', headers: json, body: '{"keep":8,"owners":true,"startup":true,"folder":"/etc"}' });

@@ -71,7 +71,7 @@ export async function check(library, { folders = browserFolders(), pool, deep = 
       if (report) {
         const already = e.reports.some((r) => r.id === id);
         if (!already) {
-          e.reports.push({ id, from: report.from, to: report.to, level: report.level, short: report.verdict.short, main: report.findings[0]?.title ?? null, date: time, reviewed: report.level < LOOK });
+          e.reports.push({ id, from: report.from, to: report.to, level: report.level, short: report.verdict.short, main: report.findings[0]?.title ?? null, area: report.findings[0]?.area ?? null, date: time, reviewed: report.level < LOOK });
           await library.saveReport(id, { ...report, key, date: time, browser: ext.browserName });
           result.updates.push({ key, name: m.name, id, from: report.from, to: report.to, level: report.level, short: report.verdict.short, main: report.findings[0]?.title ?? null, browser: ext.browserName });
         }
@@ -123,7 +123,8 @@ export function keepWatching(library, { every = 60_000, thorough = 30, onResult 
   let round = 0, stopped = false, timer = null, running = null;
   const go = async (deep) => {
     if (running) return running;
-    running = check(library, { ...options, deep }).then((r) => { onResult(r); return r; }, (error) => { onError(error); return null; }).finally(() => { running = null; });
+    // Let go of the reading threads after each round: they hold a lot of memory.
+    running = check(library, { ...options, deep }).finally(() => options.pool?.close()).then((r) => { onResult(r); return r; }, (error) => { onError(error); return null; }).finally(() => { running = null; });
     return running;
   };
   const loop = async () => {
