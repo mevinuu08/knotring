@@ -58,7 +58,7 @@ test('one file alone shows what it can do, and can be saved', using({ viewport: 
   await tab.locator('.pick').first().focus(); await tab.keyboard.press('Enter');
   assert.equal(await tab.evaluate(() => document.activeElement.getAttribute('aria-expanded')), 'true');
   const [download] = await Promise.all([tab.waitForEvent('download'), tab.getByRole('button', { name: 'Save report' }).click()]);
-  assert.equal(download.suggestedFilename(), 'Lens Tool 5.8.html');
+  assert.match(download.suggestedFilename(), /^Lens[ _]Tool[ _]5\.8\.html$/); // some builds of Safari's engine write _ for a space
   const file = path.join(folder, 'saved-look.html'); await download.saveAs(file);
   await tab.goto(pathToFileURL(file).href); await wait(tab, 'It can see and change every website');
 }));

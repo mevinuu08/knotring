@@ -73,7 +73,7 @@ test('other websites and other programs cannot use it', () => using(async (h, at
   assert.equal(await status(at + 'api/state', { headers: { origin: 'null' } }), 403);
   assert.equal(await status(at, { headers: { 'sec-fetch-site': 'cross-site' } }), 403);
   assert.equal(await status(at, { path: '/' }), 404);
-  assert.equal(await status(at, { path: pathname.replace(/.\/$/, '_/') }), 404);
+  assert.equal(await status(at, { path: pathname.replace(/.\/$/, (end) => (end === '_/' ? 'a/' : '_/')) }), 404);
   assert.equal(await status(at + 'api/check', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}' }), 415);
   assert.equal(await status(at + 'api/settings', { method: 'POST', headers: json, body: '{"a":"' + 'x'.repeat(20_000) + '"}' }), 413);
   assert.equal(await status(at + 'api/settings', { method: 'POST', headers: json, body: '{' }), 400);
