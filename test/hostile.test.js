@@ -90,7 +90,7 @@ quick('deeply nested or enormous scripts are skimmed instead of crashing', async
 
 quick('text patterns cannot be slowed down by crafted input', () => {
   const start = performance.now();
-  for (const evil of ['https://' + 'a.'.repeat(200_000), '<'.repeat(300_000), '<a ' + 'b='.repeat(200_000), '<!--'.repeat(100_000), '<script>'.repeat(20_000), 'http://' + 'a'.repeat(300_000), `"${'\\x41'.repeat(100_000)}"`, 'type=' + ' '.repeat(200_000) + 'password']) {
+  for (const evil of ['https://' + 'a.'.repeat(200_000), '<'.repeat(300_000), '<a ' + 'b='.repeat(200_000), '<!--'.repeat(100_000), '<script>'.repeat(100_000), '<script></script>'.repeat(50_000), 'http://' + 'a'.repeat(300_000), `"${'\\x41'.repeat(100_000)}"`, 'type=' + ' '.repeat(200_000) + 'password']) {
     analyseScript(`var s=${JSON.stringify(evil)};`);
     readMarkup(evil);
   }

@@ -35,6 +35,14 @@ if (import.meta.main ?? process.argv[1]?.endsWith('build.js')) {
   if (process.argv.includes('--program')) await buildProgram(page);
 }
 
+/** Node.js for Windows is signed by its makers. Adding our program breaks that signature, so the file must not claim to have it. */
+function dropSignature(file) {
+  const bytes = readFileSync(file), optional = bytes.readUInt32LE(60) + 24;
+  if (bytes.readUInt16LE(optional) !== 0x20b) throw new Error('This is not a 64-bit Windows program.');
+  bytes.fill(0, optional + 112 + 4 * 8, optional + 112 + 5 * 8); // the entry that points to the signature
+  writeFileSync(file, bytes);
+}
+
 /** One file that holds Node.js, the program and the page, so nothing else has to be installed. */
 async function buildProgram(page) {
   const pack = async (entry, define) => (await build({ entryPoints: [fileURLToPath(at(entry))], bundle: true, minify: true, write: false, platform: 'node', format: 'cjs', target: 'node20', define: { 'import.meta.url': 'undefined', ...define }, legalComments: 'none' })).outputFiles[0].text;
@@ -50,6 +58,7 @@ async function buildProgram(page) {
   writeFileSync(config, JSON.stringify({ main, output, disableExperimentalSEAWarning: true }));
   rmSync(output, { force: true });
   execFileSync(process.execPath, [`--build-sea=${config}`], { stdio: 'inherit' });
+  if (process.platform === 'win32') dropSignature(output);
   if (process.platform === 'darwin') execFileSync('codesign', ['--sign', '-', '--force', output], { stdio: 'inherit' }); // a local signature; Mac still warns about an unknown developer
   rmSync(main); rmSync(config);
   console.log(`${output}, ${(statSync(output).size / 1e6).toFixed(0)} MB`);

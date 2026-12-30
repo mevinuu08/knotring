@@ -11,7 +11,8 @@ const plain = (v) => v.replace(/&(#x?[0-9a-f]{1,6}|[a-z]{2,6});?/gi, (all, e) =>
 export function readMarkup(source) {
   const facts = [], scripts = [], local = [];
   const add = (k, d, p, extra) => { if (facts.length < 2000) facts.push({ k, d, p, s: 0, ...extra }); };
-  let i = 0;
+  const closing = /<\/script/gi;
+  let i = 0, closes = true; // once no closing tag is left, do not search the rest again for every opening one
   while ((i = source.indexOf('<', i)) >= 0) {
     if (source.startsWith('<!--', i)) { const e = source.indexOf('-->', i + 4); if (e < 0) break; i = e + 3; continue; }
     const at = i++;
@@ -42,7 +43,9 @@ export function readMarkup(source) {
     const url = attrs.src ?? attrs.href ?? attrs.action ?? attrs.data ?? '';
     const remote = hostOf(url);
     if (tag === 'script') {
-      const end = source.slice(i).search(/<\/script/i);
+      closing.lastIndex = i;
+      const close = closes ? closing.exec(source) : null, end = close ? close.index - i : -1;
+      closes = !!close;
       const body = end < 0 ? '' : source.slice(i, i + end);
       if (remote) { add('runs', 'remote-script', at, { h: remote.host }); add('host', remote.host, at, { how: 'contact', u: url.slice(0, 300) }); } else if (attrs.src) local.push(attrs.src);
       else if (body.trim() && !/json|template|text\/(?!javascript|ecmascript)/i.test(attrs.type ?? '')) scripts.push({ at: i, text: body });
