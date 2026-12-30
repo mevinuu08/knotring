@@ -5,6 +5,11 @@ import { openPath } from './open.js';
 import { takeSnapshot, compare, abilities, describe, digest as shorten, DIGEST } from '../engine/index.js';
 import { LOOK } from '../engine/compare.js';
 import { ownersOf } from './owners.js';
+import { NAME } from '../name.js';
+
+/** People know a Safari extension by the version of its app; the one in its own files is often left as it was. */
+const named = (snap, version) => (version ? { ...snap, manifest: { ...snap.manifest, version } } : snap);
+const APP_NOTE = `This Safari extension comes inside a Mac app. ${NAME} reads the part that runs in Safari, not the app around it.`;
 
 /**
  * One round. The first time an extension is seen there is nothing to compare it with, so
@@ -28,7 +33,7 @@ export async function check(library, { folders = browserFolders(), pool, deep = 
     if (before && before.stamp === ext.stamp && !before.gone && !deep) continue;
     try {
       const stamp = await deepStamp(ext.path);
-      const digest = createHash('sha256').update(stamp).digest('hex').slice(0, 24);
+      const digest = createHash('sha256').update(ext.version ? `${ext.version}|${ext.build}\n${stamp}` : stamp).digest('hex').slice(0, 24);
       if (before && before.deep === digest && !before.gone) continue;
       const pkg = await openPath(ext.path);
       const raw = JSON.parse(await textOf(pkg, 'manifest.json'));
@@ -36,15 +41,16 @@ export async function check(library, { folders = browserFolders(), pool, deep = 
       const fingerprint = await library.keep(pkg);
       // If the browser was still writing the files, leave it for the next round.
       if (await deepStamp(ext.path) !== stamp) { result.problems.push({ name: ext.id, why: 'was being updated just now; it will be checked next time' }); continue; }
-      const snap = await library.summary(fingerprint, async () => takeSnapshot(await library.openKept(fingerprint), { study: pool?.study }));
+      const snap = named(await library.summary(fingerprint, async () => takeSnapshot(await library.openKept(fingerprint), { study: pool?.study })), ext.version);
       pool?.forget();
       let report = null, id = null;
       if (before?.fingerprint && before.fingerprint !== fingerprint) {
         id = createHash('sha256').update(`${before.fingerprint}>${fingerprint}`).digest('hex').slice(0, 16);
         const old = await library.summary(before.fingerprint, async () => takeSnapshot(await library.openKept(before.fingerprint), { study: pool?.study })).catch(() => null);
         if (old) {
-          report = compare(old, snap);
-          if (old.manifest.version === snap.manifest.version) silentEdit(report);
+          report = compare(named(old, ext.version && before.version), snap);
+          if (report.from === report.to && (before.build ?? null) === (ext.build ?? null)) silentEdit(report);
+          if (ext.engine === 'safari') report.notes.push(APP_NOTE);
         } else result.problems.push({ name: snap.manifest.name, why: 'was updated, but the earlier copy could not be read' });
       }
       changes.push({ key, place, ext, digest, fingerprint, snap, report, id, look: shorten(describe(snap)) });
@@ -71,8 +77,10 @@ export async function check(library, { folders = browserFolders(), pool, deep = 
       const e = data.extensions[key] ??= { key, id: ext.id, engine: ext.engine, name: m.name, firstSeen: time, versions: [], reports: [], places: {} };
       const isNew = !e.places[place];
       e.name = m.name; e.version = m.version; e.can = abilities(m); e.look = look;
-      e.places[place] = { browser: ext.browser, browserName: ext.browserName, profile: ext.profileName, version: m.version, stamp: ext.stamp, deep: digest, fingerprint };
-      if (!e.versions.some((v) => v.fingerprint === fingerprint)) e.versions.push({ version: m.version, fingerprint, seen: time, kept: true });
+      e.places[place] = { browser: ext.browser, browserName: ext.browserName, profile: ext.profileName, version: m.version, stamp: ext.stamp, deep: digest, fingerprint, ...(ext.build !== undefined && { build: ext.build }) };
+      const same = e.versions.find((v) => v.fingerprint === fingerprint);
+      if (!same) e.versions.push({ version: m.version, fingerprint, seen: time, kept: true });
+      else if (ext.engine === 'safari') same.version = m.version; // a new app around the same extension
       const owner = askNow.get(key);
       if (owner) {
         if (report && e.owner && owner !== e.owner) ownerChanged(report, e.owner, owner);
@@ -100,7 +108,7 @@ export async function check(library, { folders = browserFolders(), pool, deep = 
       for (const v of old.slice(Math.max(1, data.settings.keep - inUse.size))) v.kept = false;
     }
     data.lastCheck = time;
-    data.places = places.map(({ browser, name, profiles, extensions }) => ({ browser, name, profiles, extensions }));
+    data.places = places.map(({ browser, name, profiles, extensions, closed }) => ({ browser, name, profiles, extensions, closed }));
     if (changes.length) await library.tidy(data);
   });
   onStep(1, '');

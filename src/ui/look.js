@@ -2,6 +2,7 @@
 import { h, many, day } from './dom.js';
 import { slice } from './slice.js';
 import { finding, copy } from './report.js';
+import { NAME } from '../name.js';
 
 const GROUPS = [[3, 'What stands out'], [2, 'What else it does'], [1, 'Small things']];
 
@@ -34,9 +35,11 @@ export function lookView(look, { actions = [], back = null, versions = 2, seen =
     })),
     look.level > 1 && h('section', { class: 'band advice', 'aria-labelledby': 'next' }, h('div', { class: 'group' }, h('h2', { id: 'next', text: 'What you can do' }), h('ol', { class: 'steps' },
       h('li', {}, h('strong', { text: 'Ask whether it fits.' }), ' A password manager needs every website. A calculator does not.'),
-      every && !look.firefox && h('li', {}, h('strong', { text: 'You can narrow it down.' }), ' In Chrome, Edge and Brave, open the details of the extension and look for “Site access”. “On click” lets it work only when you ask.'),
-      h('li', {}, h('strong', { text: 'Not using it any more? Remove it.' }), ' An extension you do not need can still be sold or changed later.')))),
-    h('p', { class: 'band foot', text: 'This is what the files show. It does not say that an extension is safe or dangerous: many useful ones need a wide reach, and a clever trick can stay unseen.' }));
+      every && look.safari && h('li', {}, h('strong', { text: 'You can narrow it down.' }), ' Safari only lets it into websites you allowed. To change that, open Safari’s settings, choose Extensions, pick this one and edit its websites.'),
+      every && !look.firefox && !look.safari && h('li', {}, h('strong', { text: 'You can narrow it down.' }), ' In Chrome, Edge and Brave, open the details of the extension and look for “Site access”. “On click” lets it work only when you ask.'),
+      h('li', {}, h('strong', { text: 'Not using it any more? Remove it.' }), ` An extension you do not need can still be sold or changed later.${look.safari ? ' In Safari, that means deleting the app it came with.' : ''}`)))),
+    h('p', { class: 'band foot', text: 'This is what the files show. It does not say that an extension is safe or dangerous: many useful ones need a wide reach, and a clever trick can stay unseen.' }),
+    look.safari && h('p', { class: 'band foot', text: `It comes inside a Mac app. ${NAME} reads the part that runs in Safari, not the app around it.` }));
 }
 
 export function lookText(look) {

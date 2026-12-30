@@ -140,6 +140,7 @@ test('knows where browsers live on Windows, Mac and Linux', () => {
   has(win, 'chrome', 'C:\\Users\\Ann\\AppData\\Local\\Google\\Chrome\\User Data'); has(win, 'edge', 'C:\\Users\\Ann\\AppData\\Local\\Microsoft\\Edge\\User Data');
   has(win, 'brave', 'C:\\Users\\Ann\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data'); has(win, 'firefox', 'C:\\Users\\Ann\\AppData\\Roaming\\Mozilla\\Firefox');
   has(mac, 'chrome', '/Users/ann/Library/Application Support/Google/Chrome'); has(mac, 'edge', '/Users/ann/Library/Application Support/Microsoft Edge'); has(mac, 'firefox', '/Users/ann/Library/Application Support/Firefox');
+  has(mac, 'safari', '/Applications'); assert.ok(![...win, ...linux].some((b) => b.id === 'safari'));
   has(linux, 'chrome', '/home/ann/.config/google-chrome'); has(linux, 'firefox', '/home/ann/snap/firefox/common/.mozilla/firefox'); has(linux, 'brave', '/home/ann/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser');
   assert.equal(dataFolder({ platform: 'win32', home: 'C:\\Users\\Ann', env: {} }), 'C:\\Users\\Ann\\AppData\\Local\\Knotring');
   assert.equal(dataFolder({ platform: 'linux', home: '/home/ann', env: {} }), '/home/ann/.local/share/knotring');

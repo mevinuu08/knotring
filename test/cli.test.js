@@ -10,7 +10,7 @@ import { pretendHome } from './profile.js';
 
 // PROGRAM can point to the stand-alone build, to run the same tests on it.
 const program = process.env.PROGRAM ? [path.resolve(process.env.PROGRAM)] : [process.execPath, fileURLToPath(new URL('../bin/knotring.js', import.meta.url))];
-const start = (h, args) => spawn(program[0], [...program.slice(1), ...args], { env: { ...process.env, HOME: h.home, USERPROFILE: h.home, APPDATA: path.join(h.home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(h.home, 'AppData', 'Local'), XDG_CONFIG_HOME: '', KNOTRING_HOME: path.join(h.home, 'private'), NO_COLOR: '1' } });
+const start = (h, args) => spawn(program[0], [...program.slice(1), ...args], { env: { ...process.env, HOME: h.home, KNOTRING_APPLICATIONS: path.join(h.home, 'Applications'), USERPROFILE: h.home, APPDATA: path.join(h.home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(h.home, 'AppData', 'Local'), XDG_CONFIG_HOME: '', KNOTRING_HOME: path.join(h.home, 'private'), NO_COLOR: '1' } });
 const cli = (h, ...args) => new Promise((ok) => { const c = start(h, args); let out = '', err = ''; c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { err += d; }); c.on('close', (code) => ok({ code, out, err })); });
 const using = (fn) => async () => { const h = pretendHome(); try { await fn(h); } finally { h.done(); } };
 const lens = ATTACKS['lens tool: safety headers removed, code from a server'];

@@ -37,7 +37,7 @@ export async function serve({ library, page, actions, port = 0, startup = { get:
       const e = Object.hasOwn(extensions, key) ? extensions[key] : null, now = e?.versions.findLast((v) => v.kept && v.version === e.version);
       if (!now) return null;
       const look = describe(await library.summary(now.fingerprint, async () => takeSnapshot(await library.openKept(now.fingerprint))));
-      return { ...look, versions: e.versions.length + 1, seen: e.firstSeen };
+      return { ...look, version: e.version, safari: e.engine === 'safari', versions: e.versions.length + 1, seen: e.firstSeen };
     },
     'POST copy': async ({ id }) => {
       const report = await library.report(String(id));

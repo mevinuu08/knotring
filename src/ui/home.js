@@ -12,8 +12,8 @@ export function homeView(state, { call, openReport, refresh, say }) {
 
   if (!list.length) return h('article', { class: 'home' }, h('div', { class: 'band hero' }, h('div', { class: 'heroin' }, h('div', { class: 'say' },
     h('h1', { id: 'title', tabindex: '-1', text: state.lastCheck ? 'No browser extensions found yet' : 'Looking for your extensions' }),
-    h('p', { class: 'lead', text: state.places.length ? `We looked in ${state.places.map((p) => p.name).join(', ')}.` : 'We look in the usual places for Chrome, Edge, Brave, Firefox and others. If your browser keeps its data elsewhere, you can still compare two files yourself.' }), h('div', { class: 'buttons' }, checkNow)),
-    h('figure', { class: 'pic' }, slice({ seed: 'empty', versions: 1, title: '' })))));
+    h('p', { class: 'lead', text: state.places.length ? `We looked in ${state.places.map((p) => p.name).join(', ')}.` : 'We look in the usual places for Chrome, Edge, Brave, Firefox, Safari on a Mac, and others. If your browser keeps its data elsewhere, you can still compare two files yourself.' }), h('div', { class: 'buttons' }, checkNow)),
+    h('figure', { class: 'pic' }, slice({ seed: 'empty', versions: 1, title: '' })))), h('div', { class: 'band' }, older(state)));
 
   const first = list.every((e) => e.versions.length === 1);
   const wide = installed.filter((e) => e.look?.reach.includes('every-site')).length;
@@ -30,8 +30,15 @@ export function homeView(state, { call, openReport, refresh, say }) {
     h('div', { class: 'band' },
       h('h2', { text: 'All extensions' }),
       h('ul', { class: 'grove' }, list.map((e) => card(e))),
-      state.problems?.length > 0 && h('details', { class: 'files' }, h('summary', {}, `${many(state.problems.length, 'extension')} could not be checked`), h('ul', { class: 'can' }, state.problems.map((p) => h('li', { text: `${p.name}: ${p.why}` }))))),
+      state.problems?.length > 0 && h('details', { class: 'files' }, h('summary', {}, `${many(state.problems.length, 'extension')} could not be checked`), h('ul', { class: 'can' }, state.problems.map((p) => h('li', { text: `${p.name}: ${p.why}` })))),
+      older(state)),
     settings(state, { call, refresh, say }));
+}
+/** Safari extensions that were seen but cannot be read. */
+function older(state) {
+  const names = state.places.flatMap((p) => p.closed ?? []);
+  return names.length > 0 && h('details', { class: 'files' }, h('summary', {}, `${many(names.length, 'app')} with a Safari extension of the older kind`),
+    h('p', { text: 'These are finished programs without readable files, so we cannot tell what they do. Ad blockers for Safari are often made this way.' }), h('ul', { class: 'can' }, names.map((name) => h('li', { text: name }))));
 }
 const gone = (e) => Object.values(e.places).every((p) => p.gone);
 

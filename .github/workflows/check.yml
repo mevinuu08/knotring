@@ -29,6 +29,9 @@ jobs:
         run: |
           mkdir programs && cp dist/knotring-* programs/
           PROGRAM=$(ls programs/knotring-*) node --test test/cli.test.js
+      - name: Try it on a real Safari extension
+        if: matrix.os == 'macos-latest'
+        run: node scripts/real-safari.js programs/knotring-*
       - name: Pack it for download
         shell: bash
         run: |

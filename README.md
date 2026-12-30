@@ -41,7 +41,7 @@ It never says an extension is safe or dangerous. It says “worth a look”, “
 
 **On any phone, tablet or computer:** open [the page](https://mevinuu08.github.io/knotring/check/) and choose two versions of an extension to compare them, or just one to see what it can do (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). Everything happens in your browser, so the files never leave your device. No files at hand? [See an example](https://mevinuu08.github.io/knotring/check/#example).
 
-**On Windows, Mac and Linux, always watching:** the program finds the extensions in Chrome, Edge, Brave, Firefox and their relatives, keeps a private copy of each version, and tells you when an update is worth a look. On the first day you see what each of your extensions can do. From the next update on, you also see what changed.
+**On Windows, Mac and Linux, always watching:** the program finds the extensions in Chrome, Edge, Brave, Firefox and their relatives, and on a Mac also in Safari. It keeps a private copy of each version, and tells you when an update is worth a look. On the first day you see what each of your extensions can do. From the next update on, you also see what changed.
 
 <p align="center"><img src="docs/vine.webp" width="880" alt=""></p>
 
@@ -157,11 +157,12 @@ Extension files are treated as hostile: their code is never run, damaged or over
 - Chrome, Edge and Brave do not store who owns an extension. A sale is visible only if the name in the files, the key or the addresses change.
 - The attack examples were written by the same people as the tool. Real attackers will think of other tricks.
 - It works with English texts only.
+- **Safari:** on a Mac it reads the newer kind of Safari extension, which holds the same files as one for Chrome. It does not read the Mac app around it. Extensions of the older kind, among them many ad blockers, are only listed by name. It also shows extensions you have not turned on in Safari. On iPhone and iPad, no app can look at Safari’s extensions.
 
 <details>
 <summary><b>Where it was tested, and where not yet</b></summary>
 
-**Where it was tested:** GitHub runs every test on Windows, Mac and Linux after each change, including the finished program and the page in the engines of Chrome, Firefox and Safari. Those tests use pretend browser profiles.
+**Where it was tested:** GitHub runs every test on Windows, Mac and Linux after each change, including the finished program and the page in the engines of Chrome, Firefox and Safari. Those tests use pretend browser profiles. For Safari, Apple’s own tools build a real app with an extension on GitHub’s Mac, and the finished program has to find it and explain its update.
 
 **Not tested yet:** browsers that people really use every day, real phones (only phone-sized windows), and by hand on Windows and Mac: the messages it shows and starting with the computer. The page needs a browser from 2023 or later. Browsers installed on Linux through Snap or Flatpak are searched for in their usual places, but that is also untested.
 

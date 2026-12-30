@@ -7,9 +7,19 @@ import { Library } from '../src/desktop/library.js';
 import { zip } from './pack.js';
 
 export const ID = 'abcdefghijklmnopabcdefghijklmnop';
+export const safariLabel = ({ id, version, build, type }) => `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>${id}</string>
+  <key>CFBundleShortVersionString</key>
+  <string>${version}</string>
+  <key>CFBundleVersion</key><string>${build}</string>
+  <key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.Safari.${type}</string></dict>
+</dict></plist>`;
 export function pretendHome() {
   const home = mkdtempSync(path.join(tmpdir(), 'uw-home-'));
-  const folders = browserFolders({ platform: process.platform === 'win32' ? 'win32' : process.platform, home, env: {} });
+  const folders = browserFolders({ platform: process.platform === 'win32' ? 'win32' : process.platform, home, env: { KNOTRING_APPLICATIONS: path.join(home, 'Applications') } });
+  if (!folders.some((f) => f.id === 'safari')) folders.push({ id: 'safari', name: 'Safari', engine: 'safari', folder: path.join(home, 'Applications') });
   const folderOf = (id) => folders.find((f) => f.id === id).folder;
   const write = (dir, files) => { for (const [name, v] of Object.entries(files)) { const f = path.join(dir, name); mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, typeof v === 'object' && !(v instanceof Uint8Array) ? JSON.stringify(v) : v); } };
   return {
@@ -30,6 +40,13 @@ export function pretendHome() {
       const file = path.join(dir, 'extensions', `${id}.xpi`);
       writeFileSync(file, zip(files));
       return file;
+    },
+    /** An app with a Safari extension inside, as the App Store installs it. */
+    safari(files, { app = 'Lens', version = '5.7', build = '1', type = 'web-extension', id = `com.example.${app}.Extension`, plist = safariLabel({ id, version, build, type }) } = {}) {
+      const inside = path.join(folderOf('safari'), `${app}.app`, 'Contents');
+      rmSync(inside, { recursive: true, force: true });
+      write(path.join(inside, 'PlugIns', `${path.basename(app)} Extension.appex`, 'Contents'), { 'Info.plist': plist, 'MacOS/Extension': 'program', ...Object.fromEntries(Object.entries(files ?? {}).map(([n, v]) => [`Resources/${n}`, v])) });
+      return inside;
     },
     remove(browser, { id = ID, profile = 'Default' } = {}) { rmSync(path.join(folderOf(browser), profile, 'Extensions', id), { recursive: true }); },
     everything: () => { const out = []; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(path.join(d, e.name)) : out.push(path.join(d, e.name)); }; walk(home); return out; },

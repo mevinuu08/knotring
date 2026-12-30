@@ -86,6 +86,7 @@ async function lookAt(library, [what], values, io) {
   const pool = new Pool();
   try {
     const look = describe(await takeSnapshot(kept ? await library.openKept(kept.fingerprint) : await openPath(what), { study: pool.study }));
+    if (kept) { look.version = e.version; look.safari = e.engine === 'safari'; }
     await output(look, values, io, lookText);
     return 0;
   } finally { await pool.close(); }
@@ -147,6 +148,8 @@ function tell(r, io) {
   if (r.first.length) io.out(`${r.first.length} seen for the first time. Saved as the starting point; the next update will be compared with it:\n${r.first.map((e) => `  ${clean(e.name)} ${clean(e.version)} (${e.browser})\n`).join('')}`);
   for (const u of r.updates) io.out(`${u.level === LOOK ? '!' : '-'} ${clean(u.name)} ${clean(u.from)} -> ${clean(u.to)}: ${u.short}${u.main && u.level > 1 ? `. ${clean(u.main)}` : ''}\n`);
   for (const x of r.removed) io.out(`- ${clean(x.name)} was removed from ${x.browser}\n`);
+  const closed = r.places.flatMap((p) => p.closed ?? []);
+  if (closed.length && (r.first.length || !r.looked)) io.out(`Safari extensions of the older kind, which cannot be read: ${clean(closed.join(', '))}\n`);
   for (const p of r.problems) io.err(`  ${clean(p.name)} ${clean(p.why)}\n`);
 }
 

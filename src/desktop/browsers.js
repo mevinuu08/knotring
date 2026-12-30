@@ -3,6 +3,7 @@
 import { readdir, readFile, stat, lstat } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { readTexts } from './plist.js';
 
 /** Where each browser keeps its profiles on each system. */
 export function browserFolders({ platform = process.platform, home = os.homedir(), env = process.env } = {}) {
@@ -41,6 +42,8 @@ export function browserFolders({ platform = process.platform, home = os.homedir(
     firefox('waterfox', 'Waterfox', at(lib, 'Waterfox'));
     firefox('zen', 'Zen', at(lib, 'zen'));
     firefox('floorp', 'Floorp', at(lib, 'Floorp'));
+    // Safari keeps no extensions itself: they arrive inside ordinary apps.
+    out.push({ id: 'safari', name: 'Safari', engine: 'safari', folder: env.KNOTRING_APPLICATIONS || '/Applications', own: at(home, 'Applications') });
   } else {
     const config = env.XDG_CONFIG_HOME || at(home, '.config'), flat = at(home, '.var', 'app'), snap = at(home, 'snap');
     chromium('chrome', 'Chrome', at(config, 'google-chrome'), at(flat, 'com.google.Chrome', 'config', 'google-chrome'));
@@ -69,11 +72,12 @@ export async function findExtensions(folders) {
   for (const browser of folders) {
     if (!(await exists(browser.folder))?.isDirectory()) continue;
     const seen = found.length;
-    const profiles = browser.engine === 'chromium' ? await chromiumProfiles(browser) : await firefoxProfiles(browser);
-    for (const profile of profiles) for (const ext of browser.engine === 'chromium' ? await chromiumExtensions(profile) : await firefoxExtensions(profile)) {
+    const { profilesOf, extensionsOf } = ENGINES[browser.engine], closed = [];
+    const profiles = await profilesOf(browser);
+    for (const profile of profiles) for (const ext of await extensionsOf(profile, closed)) {
       found.push({ engine: browser.engine, browser: browser.id, browserName: browser.name, profile: profile.dir, profileName: profile.name, ...ext });
     }
-    if (profiles.length) places.push({ browser: browser.id, name: browser.name, folder: browser.folder, profiles: profiles.length, extensions: found.length - seen });
+    if (profiles.length) places.push({ browser: browser.id, name: browser.name, folder: browser.folder, profiles: profiles.length, extensions: found.length - seen, ...(closed.length && { closed: [...new Set(closed)].sort().slice(0, 200) }) });
   }
   return { found, places };
 }
@@ -132,6 +136,52 @@ async function firefoxExtensions(profile) {
   }
   return out;
 }
+
+async function safariProfiles(browser) {
+  const out = [];
+  for (const dir of new Set([browser.folder, browser.own])) if (dir && (await exists(dir))?.isDirectory()) out.push({ dir, name: 'Default' });
+  return out;
+}
+
+/**
+ * Apps bring Safari extensions along as plug-ins. The newer kind holds the same files as an
+ * extension for Chrome. The older kinds are finished programs: only the names of their apps go
+ * into `closed`, so that people know these were seen but not read.
+ */
+async function safariExtensions(profile, closed) {
+  const apps = [], out = new Map();
+  for (const e of await list(profile.dir)) {
+    if (!e.isDirectory()) continue;
+    if (e.name.endsWith('.app')) apps.unshift(path.join(profile.dir, e.name));
+    else for (const inner of await list(path.join(profile.dir, e.name))) if (inner.isDirectory() && inner.name.endsWith('.app')) apps.push(path.join(profile.dir, e.name, inner.name));
+  }
+  for (const app of apps) {
+    const plugins = path.join(app, 'Contents', 'PlugIns');
+    let readable = false, other = false;
+    for (const e of await list(plugins)) {
+      if (!e.isDirectory() || !e.name.endsWith('.appex')) continue;
+      const label = path.join(plugins, e.name, 'Contents', 'Info.plist'), info = await exists(label);
+      if (!info?.isFile() || info.size > 1e6) continue;
+      const texts = readTexts(await readFile(label).catch(() => new Uint8Array())), type = texts.get('NSExtensionPointIdentifier') ?? '';
+      if (/^com\.apple\.Safari\.(extension|content-blocker)$/.test(type)) other = true;
+      if (type !== 'com.apple.Safari.web-extension') continue;
+      const dir = path.join(plugins, e.name, 'Contents', 'Resources'), manifest = await exists(path.join(dir, 'manifest.json'));
+      if (!manifest) { other = true; continue; }
+      readable = true;
+      const own = texts.get('CFBundleIdentifier'), id = /^[\w.-]{1,155}$/.test(own ?? '') ? own : `${path.basename(app)}/${e.name}`.slice(0, 200);
+      const version = (texts.get('CFBundleShortVersionString') ?? '').slice(0, 60) || null, build = (texts.get('CFBundleVersion') ?? '').slice(0, 60);
+      if (!out.has(id)) out.set(id, { id, path: dir, version, build, stamp: `${version}:${build}:${info.mtimeMs}:${manifest.mtimeMs}:${manifest.size}` });
+    }
+    if (other && !readable) closed.push(path.basename(app, '.app').slice(0, 80));
+  }
+  return [...out.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
+const ENGINES = {
+  chromium: { profilesOf: chromiumProfiles, extensionsOf: chromiumExtensions },
+  firefox: { profilesOf: firefoxProfiles, extensionsOf: firefoxExtensions },
+  safari: { profilesOf: safariProfiles, extensionsOf: safariExtensions },
+};
 
 /** A cheap summary of every file's size and time, to notice edits without reading everything. */
 export async function deepStamp(target) {
