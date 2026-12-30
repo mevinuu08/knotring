@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { available } from './browsers.js';
 const files = readdirSync('test').filter((f) => f.endsWith('.test.js')).map((f) => `test/${f}`);
 const node = (name, args, env = {}) => ({ name, args: ['--test', '--test-reporter=tap', ...args], env });
-await new Promise((done) => spawn(process.execPath, ['scripts/build.js'], { stdio: 'inherit' }).on('close', done));
+for (const script of ['scripts/build.js', 'scripts/site.js']) await new Promise((done) => spawn(process.execPath, [script], { stdio: 'inherit' }).on('close', done));
 const engines = ['chromium', 'firefox', 'webkit'].filter((e) => available(e) || console.log(`skipped  page in ${e}: not installed`));
 const jobs = [node('engine, watcher, server, command line', ['--test-concurrency=2', ...files]), ...engines.map((e) => node(`page in ${e}`, ['test/page.browser.js'], { ENGINE: e }))];
 // Only the failed parts of the test output.

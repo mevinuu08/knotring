@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#15231b">
+<title>Knotring: what did that extension update really change?</title>
+<meta name="description" content="Browser extensions update themselves silently. Knotring compares the old and the new version and shows what changed, in plain words. Free, private, for every device.">
+<link rel="canonical" href="https://mevinuu08.github.io/knotring/">
+<meta property="og:title" content="Knotring">
+<meta property="og:description" content="What did that browser extension update really change? See it in plain words.">
+<meta property="og:image" content="https://mevinuu08.github.io/knotring/share.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="wood.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<a class="plank" href="https://github.com/webbingerteam-design" rel="author">
+  <span class="w" aria-hidden="true">W</span><span>Built with <strong>Webbinger Team</strong></span><span class="go" aria-hidden="true">→</span>
+</a>
+
+<header class="top">
+  <a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">Knotring</a>
+  <nav aria-label="Main"><a href="#story">Why</a><a href="#checks">What it checks</a><a href="#download">Download</a><a href="https://github.com/mevinuu08/knotring">GitHub</a></nav>
+  <a class="button small" href="check/">Compare two versions</a>
+</header>
+
+<main id="main">
+<section class="hero pine">
+  <div class="leaves" aria-hidden="true">{{leaves}}</div>
+  <div class="words">
+    <h1>What did that update really change?</h1>
+    <p class="lead">Browser extensions update themselves silently. Knotring looks inside the old version and the new one, and tells you the difference in plain words.</p>
+    <p class="buttons"><a class="button" href="check/">Compare two versions</a><a class="button quiet" id="mine" href="#download">Download the program</a></p>
+    <p class="fine">Free and open source. No account. Your files stay on your device.</p>
+  </div>
+  <div class="trunk">
+    <div class="disc">
+      <img src="wood.webp" width="1500" height="1500" alt="A slice of a tree trunk. Three knots in it are marked as changes in an update." fetchpriority="high">
+      <p class="knot k1"><span>It runs text as code</span></p>
+      <p class="knot k2"><span>The named author changed</span></p>
+      <p class="knot k3"><span>It removes safety settings</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="story pine" id="story" aria-labelledby="story-h">
+  <h2 id="story-h">Every version is another ring</h2>
+  <div class="tale">
+    <div class="stage" aria-hidden="true"><div class="tree"><img src="wood.webp" width="1500" height="1500" alt="" loading="lazy"><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i></div></div>
+    <ol class="steps">
+      <li><h3>You pick an extension</h3><p>It does one small job well. Your browser asks for your OK once, and that is that.</p></li>
+      <li><h3>It keeps growing</h3><p>New versions arrive by themselves, without a word. Most are fine. Hardly anyone reads what is in them.</p></li>
+      <li><h3>Then someone else takes over</h3><p>Some extensions have been sold or stolen. The next update quietly worked against the people using them. The browser only asks again for certain permissions. It says nothing about new code.</p></li>
+      <li><h3>Knotring cuts it open</h3><p>It compares what the code does, before and after, and marks each change that matters. Like knots in wood, they are easy to see once you look inside.</p></li>
+    </ol>
+  </div>
+  {{edge1}}
+</section>
+
+<section class="answer" aria-labelledby="answer-h">
+  <div class="head"><h2 id="answer-h">An answer you can actually read</h2><p class="lead">No walls of code. Each change says what is new, why it matters and where it was found.</p></div>
+  <article class="sheet">
+    <header><p><strong>Lens Tool</strong> went from version 5.7 to 5.8</p><p class="big">4 changes worth a look</p></header>
+    <ol>
+      <li><h3>It runs text as code</h3><p>It attaches text to a page element so that it runs as code, a known way around normal protections.</p><small>page.js, line 8</small></li>
+      <li><h3>It removes safety settings from websites</h3><p>Websites send these to protect their visitors. A new rule takes that away on every site it can reach.</p><small>rules.json, rule 1</small></li>
+      <li><h3>It can now watch the requests your browser makes</h3><p>Chrome does not ask you about this permission when an update adds it.</p><small>manifest.json, line 8</small></li>
+      <li><h3>The named author changed</h3><p class="swap"><span>Mira Olsen</span><b aria-label="changed to">→</b><span>Bright Pixel Media</span></p><small>manifest.json, line 27</small></li>
+    </ol>
+    <footer><p>Lens Tool is a harmless, made-up extension.</p><a class="button" href="check/#example">Open this example</a></footer>
+  </article>
+</section>
+
+<section class="checks" id="checks" aria-labelledby="checks-h">
+  {{edge2}}
+  <h2 id="checks-h">Six places where trouble grows</h2>
+  <ol class="vine">
+    <li>{{leaf}}<h3>Access</h3><p>New permissions, and new websites it can reach.</p></li>
+    <li>{{leaf}}<h3>Your data</h3><p>New reading of cookies, passwords, forms, your clipboard or your history.</p></li>
+    <li>{{leaf}}<h3>Internet</h3><p>New addresses it connects to, including ones hidden in the code.</p></li>
+    <li>{{leaf}}<h3>Code</h3><p>Code loaded from the internet, text turned into code, freshly scrambled code, or code tucked inside a picture.</p></li>
+    <li>{{leaf}}<h3>Settings</h3><p>Safety settings that were loosened, for itself or for the websites you visit.</p></li>
+    <li>{{leaf}}<h3>Owner</h3><p>A different author, a different key or a different update address.</p></li>
+  </ol>
+  <p class="aside">Renaming and tidying code does not count. Knotring compares what the code does, not how it is written.</p>
+  {{edge3}}
+</section>
+
+<section class="ways" aria-labelledby="ways-h">
+  <h2 id="ways-h">Two ways to use it</h2>
+  <div class="way">
+    <div class="phone"><img src="phone.webp" width="780" height="1500" alt="The Knotring page on a phone, showing four changes worth a look." loading="lazy"></div>
+    <div><h3>On any phone, tablet or computer</h3><p>Open the page and choose two versions of an extension. The comparing happens inside your browser, so your files go nowhere. It even keeps working if the internet drops.</p><p><a class="button dark" href="check/">Open the page</a></p></div>
+  </div>
+  <div class="way flip">
+    <div class="screen"><img src="computer.webp" width="1360" height="850" alt="The Knotring program listing extensions, three of them with updates worth a look." loading="lazy"></div>
+    <div><h3>On your computer, always watching</h3><p>The program finds the extensions in Chrome, Edge, Brave and Firefox, keeps a private copy of each version, and tells you when an update is worth a look. The first visit is the starting point. From the next update on, you see what changed.</p><p><a class="button dark" href="#download">Get the program</a></p></div>
+  </div>
+</section>
+
+<section class="proof pine" aria-labelledby="proof-h">
+  {{edge4}}
+  <h2 id="proof-h">It speaks up when it matters</h2>
+  <figure>
+    <div class="grove" role="img" aria-label="167 leaves, one for each real update. Six are amber: the ones marked worth a look.">{{grove}}</div>
+    <figcaption>We compared <strong>167 ordinary updates</strong> of 56 well-known extensions. Only <strong class="amber">6</strong> were marked “worth a look”, and five of those were real changes you would want to hear about.</figcaption>
+  </figure>
+  <dl>
+    <div><dt>299 of 301</dt><dd>tricks hidden inside real extensions were marked “worth a look”. The other two were shown lower.</dd></div>
+    <div><dt>51 of 51</dt><dd>changes planted in 15 imitated attacks were found.</dd></div>
+  </dl>
+  <p class="fine">Measured on December 29, 2026. We wrote the attacks ourselves, so real attackers may think of others. Anyone can repeat the tests with the source code.</p>
+</section>
+
+<section class="honest" aria-labelledby="honest-h">
+  {{edge5}}
+  <h2 id="honest-h">Straight answers</h2>
+  <div class="pair">
+    <div><h3>What stays private</h3><ul>
+      <li>There is no account and no tracking.</li>
+      <li>It never opens your history, passwords or cookies.</li>
+      <li>It asks no store about your extensions.</li>
+      <li>One question to Mozilla, about who publishes an add-on, is off until you turn it on.</li>
+    </ul></div>
+    <div><h3>What it cannot do</h3><ul>
+      <li>It tells you after an update, not before. It cannot stop one.</li>
+      <li>It never says that an extension is safe or dangerous. That decision is yours.</li>
+      <li>Things an extension only decides while running can stay unseen.</li>
+      <li>It has not been tried on many real devices yet. Tell us what you find.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="download" id="download" aria-labelledby="download-h">
+  {{edge6}}
+  <h2 id="download-h">Take it home</h2>
+  <p class="lead">Nothing to install. Pick your device and open the file.</p>
+  <ul class="files">
+    <li data-os="windows"><a href="{{get}}knotring-windows-x64.exe"><strong>Windows</strong><span>Double-click it</span><small>101 MB</small></a></li>
+    <li data-os="mac"><a href="{{get}}knotring-mac-arm64.zip"><strong>Mac, 2020 or newer</strong><span>Apple chip</span><small>44 MB</small></a></li>
+    <li data-os="mac"><a href="{{get}}knotring-mac-x64.zip"><strong>Mac, older</strong><span>Intel chip</span><small>47 MB</small></a></li>
+    <li data-os="linux"><a href="{{get}}knotring-linux-x64.tar.gz"><strong>Linux</strong><span>Unpack, run ./knotring</span><small>49 MB</small></a></li>
+    <li data-os="linux-arm"><a href="{{get}}knotring-linux-arm64.tar.gz"><strong>Linux on ARM</strong><span>Such as Raspberry Pi, 64-bit</span><small>48 MB</small></a></li>
+    <li data-os="phone"><a href="check/"><strong>Phone or tablet</strong><span>Opens in your browser</span><small>No file</small></a></li>
+  </ul>
+  <details><summary>Windows or Mac says the developer is unknown?</summary><p>That is expected. The files are not signed, because a certificate costs money every year. On Windows choose “More info”, then “Run anyway”. On a Mac open System Settings, Privacy &amp; Security, and choose “Open Anyway”. If you would rather not, you can <a href="https://github.com/mevinuu08/knotring#from-the-source-code">start it from the source code</a>.</p></details>
+</section>
+
+<section class="makers pine" aria-labelledby="makers-h">
+  {{edge7}}
+  <a class="maker" href="https://github.com/webbingerteam-design" rel="author">
+    <span class="w" aria-hidden="true">W</span>
+    <span class="name"><span>Built with</span><strong id="makers-h">Webbinger Team</strong></span>
+    <span class="see">See their work <span class="go" aria-hidden="true">→</span></span>
+  </a>
+</section>
+</main>
+
+<footer class="pine foot"><p>Knotring · <a href="https://github.com/mevinuu08/knotring/blob/main/LICENSE">MIT licence</a></p><p><a href="https://github.com/mevinuu08/knotring">Source code</a><a href="https://github.com/mevinuu08/knotring/releases">All releases</a><a href="https://github.com/mevinuu08/knotring/issues">Report a problem</a></p></footer>
+</body>
+</html>

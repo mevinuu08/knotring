@@ -29,7 +29,7 @@ export function reportView(report, { versions = 2, actions = [], back = null, re
           report.notes.map((n) => h('p', { class: 'note', text: n })),
           h('div', { class: 'buttons' }, actions, h('button', { type: 'button', class: 'quiet', onclick: (e) => copy(e.currentTarget, asText(report)), text: 'Copy as text' }), h('button', { type: 'button', class: 'quiet', onclick: () => print(), text: 'Print' }))),
         h('figure', { class: 'pic' }, slice({ seed: report.name, versions, findings: report.findings, labels: true, onPick: open, title: `Picture of this update: ${many(report.findings.length, 'change')} marked by area` }),
-          h('figcaption', { text: report.findings.length ? 'The bright outer ring is this update. Each knot is a change: tap one to read about it.' : 'The bright outer ring is this update. It grew without a knot.' })))),
+          h('figcaption', { text: report.findings.length ? 'The outermost rings are this update. Each knot is a change: tap one to read about it.' : 'The outermost rings are this update. They grew without a knot.' })))),
     h('div', { class: 'band changes' },
       GROUPS.map(([level, name]) => {
         const list = report.findings.filter((f) => f.level === level);

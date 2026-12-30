@@ -29,7 +29,7 @@ await Promise.all(['light', 'dark'].flatMap((colorScheme) => [['phone', 390, 844
   tab.on('pageerror', (e) => errors.push(e.message)); tab.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const shoot = async (what) => { const wide = await tab.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) errors.push(`${what} is ${wide}px too wide`); await tab.screenshot({ path: `shots/${what}-${name}-${colorScheme}.png`, fullPage: true }); };
   await tab.goto(server.address);
-  await tab.getByRole('heading', { name: 'All extensions' }).waitFor(); await shoot('home');
+  await tab.getByRole('heading', { name: 'All extensions' }).waitFor(); await shoot('home'); await tab.screenshot({ path: `shots/screen-${name}-${colorScheme}.png` });
   await tab.locator('.waiting a').first().click(); await tab.getByRole('button', { name: 'I have looked at this' }).waitFor();
   await tab.goto(pathToFileURL(path.resolve('dist/page.html')).href); await shoot('compare');
   await tab.getByRole('button', { name: 'See an example' }).click(); await tab.getByRole('heading', { level: 1, name: /worth a look/ }).waitFor(); await shoot('report');

@@ -1,6 +1,7 @@
 // Checks the page in a real browser engine. Run by scripts/test.js; ENGINE picks which one.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -101,4 +102,47 @@ test('the makers are named at the bottom, in a link that keeps your page open', 
   const link = tab.getByRole('link', { name: 'Built with Webbinger Team' });
   assert.equal(await link.getAttribute('href'), 'https://github.com/webbingerteam-design');
   assert.equal(await link.getAttribute('target'), '_blank'); assert.match(await link.getAttribute('rel'), /noreferrer/);
+}));
+
+// The website: served the way GitHub does it, one folder below the top.
+const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2', jpg: 'image/jpeg' };
+const website = (fn) => async () => {
+  const missing = [], outside = [], errors = [];
+  const server = http.createServer((q, r) => {
+    const name = q.url.split(/[?#]/)[0].replace('/knotring/', '').replace(/(^|\/)$/, '$1index.html');
+    let body; try { body = readFileSync(new URL(`../dist/site/${name}`, import.meta.url)); } catch { missing.push(q.url); r.writeHead(404).end(); return; }
+    r.writeHead(200, { 'content-type': TYPES[name.split('.').pop()] }).end(body);
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const home = `http://127.0.0.1:${server.address().port}/knotring/`, contexts = [];
+  const open = async (options = {}) => {
+    const context = await browser.newContext(options); contexts.push(context); const tab = await context.newPage();
+    tab.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(home)) outside.push(r.url()); });
+    tab.on('pageerror', (e) => errors.push(e.message)); tab.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await tab.goto(home); return tab;
+  };
+  try { await fn(open); assert.deepEqual([missing.filter((u) => !u.includes('favicon')), outside, errors.filter((e) => !/favicon/.test(e))], [[], [], []]); } finally { for (const c of contexts) await c.close(); server.closeAllConnections(); server.close(); }
+};
+
+test('website: fits every screen, names its makers at the top, and leads to the tool', website(async (open) => {
+  await Promise.all([320, 390, 768, 1366, 1920].map(async (width) => {
+    const tab = await open({ viewport: { width, height: 800 } });
+    assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `too wide at ${width}`);
+    const maker = await tab.getByRole('link', { name: /Built with Webbinger Team/ }).first().boundingBox(); assert.ok(maker.y < 10);
+    await tab.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.animationName === 'grow').map((x) => x.finished))); // the slice has its full size
+    const [bar, slice] = await tab.evaluate(() => ['header.top', '.disc img'].map((q) => document.querySelector(q).getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom, height: b.height })));
+    assert.ok(slice.top + slice.height * 0.055 >= bar.bottom, `the slice covers the menu at ${width}`);
+    const main = await tab.locator('.words .button').first().boundingBox(); assert.ok(main.y + main.height <= 800, `the main button is below the first screen at ${width}`);
+  }));
+  const tab = await open({ viewport: { width: 1366, height: 768 } });
+  for (const id of await tab.locator('a[href^="#"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')))) assert.equal(await tab.locator(id).count(), 1, id);
+  await tab.getByRole('link', { name: 'Open this example' }).click();
+  await wait(tab, /4 changes worth a look/);
+  await tab.locator('header.top .brand').click(); await tab.getByRole('heading', { name: 'Take it home' }).waitFor();
+}));
+
+test('website: nothing moves and everything shows for people who want less motion', website(async (open) => {
+  const tab = await open({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+  assert.equal(await tab.evaluate(() => document.getAnimations().length), 0);
+  assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('main h2, main h3, main p, main li')].filter((e) => getComputedStyle(e).opacity !== '1' && !e.matches('.fine')).length), 0);
 }));

@@ -1,5 +1,5 @@
 # Tests on Windows, Mac and Linux, and builds the program for each.
-# When all of that passes on the main branch, the page goes online.
+# When all of that passes on the main branch, the website goes online.
 name: Check
 on:
   push:
@@ -45,11 +45,11 @@ jobs:
           name: download-${{ matrix.os }}
           path: download/
       - if: matrix.os == 'ubuntu-latest'
-        run: mkdir site && cp dist/page.html site/index.html
+        run: node scripts/site.js
       - if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: dist/site
   online:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

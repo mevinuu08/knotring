@@ -31,7 +31,7 @@ async function load(inputs) {
   return out;
 }
 
-export function compareView({ show, say }) {
+export function compareView({ show, say, example: open = false }) {
   const chosen = [];
   const error = h('p', { class: 'error', role: 'alert' });
   const slots = h('ol', { class: 'slots' });
@@ -84,6 +84,7 @@ export function compareView({ show, say }) {
     else add([...e.dataTransfer.files].map((file) => ({ name: file.name, file })));
   });
   draw();
+  if (open) example();
   return view;
 }
 

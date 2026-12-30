@@ -26,7 +26,7 @@ function closed(points) {
   return d + 'Z';
 }
 
-export function slice({ seed, versions = 2, findings = [], labels = false, onPick, title }) {
+export function slice({ seed, versions = 2, findings = [], labels = false, onPick, title, small = false }) {
   const random = randomFrom(seed);
   const waves = [2, 3, 5, 7].map((k) => ({ k, size: (0.05 + random() * 0.05) / k, turn: random() * TAU }));
   const heart = [(random() - 0.5) * 46, (random() - 0.5) * 46];
@@ -60,29 +60,31 @@ export function slice({ seed, versions = 2, findings = [], labels = false, onPic
   const older = Math.min(9, Math.max(1, versions - 1));
   for (let i = 1; i < older; i++) lines.push(s('path', { d: ring(inner * (i / older) ** 0.8, 48), class: 'year' }));
 
+  const wood = !small && globalThis.__WOOD__; // the painted picture; small ones are drawn as lines
   const crack = random() * TAU;
   const point = (a, r) => `${round(300 + heart[0] * (1 - r / outer) + Math.cos(a) * r)} ${round(300 + heart[1] * (1 - r / outer) + Math.sin(a) * r)}`;
   const picture = s('svg', { viewBox: labels ? '-30 0 660 600' : '44 44 512 512', class: 'slice', role: labels ? 'group' : 'img', 'aria-label': title ?? 'Tree slice' },
+    wood ? s('image', { href: wood, x: 300 - outer * 1.18, y: 300 - outer * 1.18, width: outer * 2.36, height: outer * 2.36 }) : [
     s('path', { d: ring(outer + 13), class: 'bark' }),
     s('path', { d: ring(outer), class: 'fresh' }),
     s('path', { d: ring(outer - fresh * 0.45), class: 'freshline' }),
     s('path', { d: ring(inner), class: 'wood' }),
     s('path', { d: ring(inner * 0.52), class: 'heart' }),
     lines,
-    s('path', { d: `M${point(crack, 12)}L${point(crack - 0.035, inner * 0.7)}L${point(crack + 0.02, inner * 0.93)}L${point(crack + 0.05, inner * 0.66)}Z`, class: 'crack' }));
+    s('path', { d: `M${point(crack, 12)}L${point(crack - 0.035, inner * 0.7)}L${point(crack + 0.02, inner * 0.93)}L${point(crack + 0.05, inner * 0.66)}Z`, class: 'crack' })]);
 
   for (const { f, angle, size } of knots) {
-    const r = reach(outer - fresh * 0.42, angle);
+    const r = wood ? outer * 0.86 : reach(outer - fresh * 0.42, angle);
     const x = 300 + Math.cos(angle) * r, y = 300 + Math.sin(angle) * r, turn = random() * TAU;
     const shape = [s('path', { d: blob(x, y, size + 7, turn), class: 'knotring' }), s('path', { d: blob(x, y, size, turn), class: `knot l${f.level}` }), f.level > 1 && s('path', { d: blob(x - 2, y + 1, size * 0.42, turn + 1), class: 'knotheart' })];
     picture.append(onPick ? s('a', { href: `#change-${f.id}`, class: 'pick', 'aria-label': f.title, onclick: (e) => { e.preventDefault(); onPick(f); } }, s('title', { text: f.title }), s('circle', { cx: x, cy: y, r: 30, class: 'target' }), shape) : s('g', {}, shape));
   }
   if (labels) for (const area of AREAS) {
     const a = area.angle * Math.PI / 180, on = findings.some((f) => f.area === area.id && f.level > 1);
-    const far = reach(outer + 13, a) + (on ? 24 : 14);
+    const far = (wood ? outer * 1.07 : reach(outer + 13, a)) + (on ? 24 : 16);
     const x = 300 + Math.cos(a) * far, y = 300 + Math.sin(a) * far;
     picture.append(s('text', { x: round(x), y: round(y + 8), class: on ? 'area on' : 'area', 'text-anchor': Math.abs(Math.cos(a)) < 0.2 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end', text: area.name }));
   }
   return picture;
 }
-export const mark = () => slice({ seed: 'ring', versions: 3, findings: [{ area: 'data', level: 3, id: 0 }], title: '' });
+export const mark = () => slice({ seed: 'ring', versions: 3, findings: [{ area: 'data', level: 3, id: 0 }], title: '', small: true });

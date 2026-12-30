@@ -2,6 +2,8 @@
 
 **What did that browser extension update really change?** This tool tells you in plain words.
 
+**[See the website](https://mevinuu08.github.io/knotring/)**
+
 Browser extensions update themselves silently. Most updates are fine. But some extensions were sold or stolen, and the next update quietly turned them against the people using them. The browser only asks you when an extension wants certain new permissions. It says nothing about new code.
 
 Knotring compares the old and the new version and shows what matters:
@@ -22,7 +24,7 @@ Every finding shows the file, the place in it, and what was there before.
 
 ### 1. The page: phones, tablets and computers
 
-Open **[mevinuu08.github.io/knotring](https://mevinuu08.github.io/knotring/)** and choose two versions of an extension (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). The files never leave your device: the comparing happens in your browser. You can also [download the page](https://github.com/mevinuu08/knotring/releases/latest/download/knotring.html) and use it without internet.
+Open **[the page](https://mevinuu08.github.io/knotring/check/)** and choose two versions of an extension (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). The files never leave your device: the comparing happens in your browser. You can also [download the page](https://github.com/mevinuu08/knotring/releases/latest/download/knotring.html) and use it without internet.
 
 No files at hand? Press **See an example**.
 
@@ -45,7 +47,7 @@ Nothing needs to be installed. Download the file for your device:
 | Mac, older (Intel chip) | [knotring-mac-x64.zip](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-mac-x64.zip) | Double-click it, then double-click `knotring` |
 | Linux | [knotring-linux-x64.tar.gz](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-linux-x64.tar.gz) | Unpack it, then run `./knotring` |
 | Linux on ARM (such as Raspberry Pi, 64-bit) | [knotring-linux-arm64.tar.gz](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-linux-arm64.tar.gz) | Unpack it, then run `./knotring` |
-| Phone or tablet | Nothing to download | Open [the page](https://mevinuu08.github.io/knotring/) |
+| Phone or tablet | Nothing to download | Open [the page](https://mevinuu08.github.io/knotring/check/) |
 
 On a computer, your browser opens with the list of your extensions. A small text window stays open while the program is watching; close it to stop.
 
@@ -141,11 +143,11 @@ The test examples are harmless and self-written. They imitate cases reported in 
 
 ## For developers
 
-`npm test` builds the page and runs every check, with the page tested in each browser engine it finds (`npx playwright-core install chromium firefox webkit`). `npm run shots` takes pictures of all screens. `scripts/false-alarms.js FOLDER` measures false alarms on your own collection: one folder per extension, files named `date__version.crx`.
+`npm test` builds the page and runs every check, with the page tested in each browser engine it finds (`npx playwright-core install chromium firefox webkit`). `npm run shots` takes pictures of all screens. The website is in `site/`; `node scripts/site.js` puts it together in `dist/site`, and `scripts/wood.js` paints its tree. `scripts/false-alarms.js FOLDER` measures false alarms on your own collection: one folder per extension, files named `date__version.crx`.
 
 The comparing part is in `src/engine` and has one dependency, [acorn](https://github.com/acornjs/acorn). It works in Node.js and in browsers.
 
-MIT licence. The [Commissioner](https://github.com/kosbarts/Commissioner) font is included under the SIL Open Font License (`src/ui/fonts/OFL.txt`).
+MIT licence. The fonts [Young Serif](https://github.com/noirblancrouge/YoungSerif) and [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) are included under the SIL Open Font License (`src/ui/fonts/OFL.txt`).
 
 ## Team
 

@@ -29,7 +29,7 @@ const saveButton = (report) => start.mode !== 'report' && h('button', { type: 'b
 function save(report) {
   // The saved page is this very page with the report inside, so it opens anywhere, offline.
   const copy = document.documentElement.cloneNode(true);
-  copy.querySelector('#main').replaceChildren(); copy.querySelector('#live').textContent = '';
+  copy.querySelector('#main').replaceChildren(); copy.querySelector('#live').textContent = ''; copy.querySelector('header.top a')?.setAttribute('href', '#');
   copy.querySelector('header.top nav')?.replaceChildren(); copy.querySelector('header.top a svg')?.remove();
   const text = copy.outerHTML, tag = 'id="start">', at = text.indexOf(tag) + tag.length;
   const parts = ['<!doctype html>\n', text.slice(0, at).replace("connect-src 'self'", "connect-src 'none'"), JSON.stringify({ mode: 'report', report }).replace(/</g, '\\u003c'), text.slice(text.indexOf('</script>', at))];
@@ -57,7 +57,8 @@ async function route() {
     }
     if (start.mode === 'app' && hash !== 'compare') { state = await call('state'); put(home(), { title: null }); return; }
   } catch (error) { put(h('article', { class: 'band hero' }, h('h1', { id: 'title', tabindex: '-1', text: 'That did not work' }), h('p', { class: 'lead', role: 'alert', text: error.message }), h('p', {}, h('a', { href: '#home', text: 'Back to the start' })))); return; }
-  put(compareView({ say, show: (report) => { lastReport = report; if (location.hash === '#report/latest') route(); else location.hash = '#report/latest'; } }), { title: null });
+  if (hash === 'example') history.replaceState(null, '', '#compare'); // so that Back does not run it again
+  put(compareView({ say, example: hash === 'example', show: (report) => { lastReport = report; if (location.hash === '#report/latest') route(); else location.hash = '#report/latest'; } }), { title: null });
 }
 const home = () => homeView(state, { call, say, refresh: async (quiet) => { state = await call('state'); if (!quiet) { put(home(), { focus: false }); say('Finished checking'); } } });
 

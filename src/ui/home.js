@@ -34,7 +34,7 @@ const score = (e) => (gone(e) ? -1 : 0) + e.reports.reduce((n, r) => Math.max(n,
 function card(e) {
   const last = e.reports.at(-1), browsers = [...new Set(Object.values(e.places).filter((p) => !p.gone).map((p) => p.browserName))];
   const text = gone(e) ? 'No longer installed' : last ? (last.level === 3 && !last.reviewed ? last.main : last.level > 1 ? last.short : 'Last update: nothing notable') : 'No update seen yet';
-  const picture = slice({ seed: e.name, versions: e.versions.length + 1, findings: last ? [{ id: 0, area: last.area ?? 'code', level: last.level, title: '' }].filter((f) => f.level) : [], title: '' });
+  const picture = slice({ small: true, seed: e.name, versions: e.versions.length + 1, findings: last ? [{ id: 0, area: last.area ?? 'code', level: last.level, title: '' }].filter((f) => f.level) : [], title: '' });
   return h('li', { class: gone(e) ? 'gone' : last?.level === 3 && !last.reviewed ? 'hot' : '' }, picture,
     h('div', {}, h('h3', { text: e.name }), h('p', { class: 'small', text: `Version ${e.version}${browsers.length ? ` in ${browsers.join(', ')}` : ''}` }), h('p', { text }),
       e.can?.length > 0 && !gone(e) && h('details', {}, h('summary', { text: `It can do ${many(e.can.length, 'special thing')}` }), h('ul', { class: 'can' }, e.can.map((c) => h('li', { text: c.charAt(0).toUpperCase() + c.slice(1) })))),
