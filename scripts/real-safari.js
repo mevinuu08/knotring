@@ -13,14 +13,14 @@ if (process.platform !== 'darwin' || !process.env.CI) throw new Error('Only for 
 if (existsSync(installed)) throw new Error(`${installed} is already there.`);
 const program = path.resolve(process.argv[2]), work = mkdtempSync(path.join(tmpdir(), 'knotring-safari-')), home = path.join(work, 'home');
 mkdirSync(home);
-const run = (file, args, env = {}) => { try { return execFileSync(file, args, { encoding: 'utf8', env: { ...process.env, ...env }, maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (error) { console.log(`${error.stdout}`.slice(-4000), `${error.stderr}`.slice(-4000)); throw error; } };
+const run = (file, args, env = {}) => { try { return execFileSync(file, args, { encoding: 'utf8', env: { ...process.env, ...env }, maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (error) { throw new Error(`${path.basename(file)} ${args[0]} failed\n${`${error.stdout}`.split('\n').filter((l) => /error:/i.test(l)).join('\n')}\n${`${error.stderr}`.slice(-3000)}`); } };
 const knotring = (...args) => run(program, args, { HOME: home });
 const sample = ATTACKS['lens tool: safety headers removed, code from a server'];
 
 function build(which, version) {
   const source = path.join(work, which), project = path.join(work, `${which}-project`), out = path.join(work, `${which}-built`);
   for (const [name, v] of Object.entries(sample[which])) { const f = path.join(source, name); mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, typeof v === 'object' && !(v instanceof Uint8Array) ? JSON.stringify(v) : v); }
-  run('xcrun', ['safari-web-extension-converter', source, '--project-location', project, '--app-name', APP, '--bundle-identifier', 'com.example.knotring-sample', '--macos-only', '--copy-resources', '--no-open', '--no-prompt', '--force']);
+  run('xcrun', ['safari-web-extension-converter', source, '--project-location', project, '--app-name', APP, '--bundle-identifier', 'com.example.Knotring-Sample', '--macos-only', '--copy-resources', '--no-open', '--no-prompt', '--force']);
   const file = run('find', [project, '-name', '*.xcodeproj', '-maxdepth', '3']).trim().split('\n')[0];
   run('xcodebuild', ['-project', file, '-scheme', APP, '-configuration', 'Release', '-derivedDataPath', out, `MARKETING_VERSION=${version}`, 'CODE_SIGNING_ALLOWED=NO', 'ONLY_ACTIVE_ARCH=YES', 'build']);
   return path.join(out, 'Build', 'Products', 'Release', `${APP}.app`);
