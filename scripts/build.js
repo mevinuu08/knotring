@@ -34,7 +34,7 @@ if (import.meta.main ?? process.argv[1]?.endsWith('build.js')) {
 async function buildProgram(page) {
   const pack = async (entry, define) => (await build({ entryPoints: [fileURLToPath(at(entry))], bundle: true, minify: true, write: false, platform: 'node', format: 'cjs', target: 'node20', define: { 'import.meta.url': 'undefined', ...define }, legalComments: 'none' })).outputFiles[0].text;
   const reader = await pack('src/desktop/pool.js', {});
-  const code = await pack('bin/update-watcher.js', { 'globalThis.__PAGE__': JSON.stringify(page), 'globalThis.__WORKER_CODE__': JSON.stringify(reader), 'globalThis.__STANDALONE__': 'true' });
+  const code = await pack('bin/knotring.js', { 'globalThis.__PAGE__': JSON.stringify(page), 'globalThis.__WORKER_CODE__': JSON.stringify(reader), 'globalThis.__STANDALONE__': 'true' });
   const main = fileURLToPath(at('dist/program.cjs')), config = fileURLToPath(at('dist/program.json'));
   const system = { win32: 'windows', darwin: 'mac', linux: 'linux' }[process.platform] ?? process.platform;
   const output = fileURLToPath(at(`dist/${COMMAND}-${system}-${process.arch}${process.platform === 'win32' ? '.exe' : ''}`));

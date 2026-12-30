@@ -19,7 +19,7 @@ import { NAME, COMMAND } from '../name.js';
 const pack = promisify(gzip), unpack = promisify(gunzip);
 
 export function dataFolder({ platform = process.platform, home = os.homedir(), env = process.env } = {}) {
-  if (env.UPDATE_WATCHER_HOME) return env.UPDATE_WATCHER_HOME;
+  if (env.KNOTRING_HOME) return env.KNOTRING_HOME;
   if (platform === 'win32') return path.win32.join(env.LOCALAPPDATA || path.win32.join(home, 'AppData', 'Local'), NAME);
   if (platform === 'darwin') return path.posix.join(home, 'Library', 'Application Support', NAME);
   return path.posix.join(env.XDG_DATA_HOME || path.posix.join(home, '.local', 'share'), COMMAND);

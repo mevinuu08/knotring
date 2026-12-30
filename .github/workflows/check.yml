@@ -27,5 +27,5 @@ jobs:
         with:
           name: program-${{ matrix.os }}
           path: |
-            dist/update-watcher-*
+            dist/knotring-*
             dist/page.html

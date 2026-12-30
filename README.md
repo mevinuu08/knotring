@@ -1,10 +1,10 @@
-# Update Watcher
+# Knotring
 
 **What did that browser extension update really change?** This tool tells you in plain words.
 
 Browser extensions update themselves silently. Most updates are fine. But some extensions were sold or stolen, and the next update quietly turned them against the people using them. The browser only asks you when an extension wants certain new permissions. It says nothing about new code.
 
-Update Watcher compares the old and the new version and shows what matters:
+Knotring compares the old and the new version and shows what matters:
 
 - new permissions and new websites it can reach
 - new internet addresses it connects to, including hidden ones
@@ -36,12 +36,12 @@ Phones do not let one app look at another app's extensions, so watching works on
 
 ## Start it
 
-There is no ready-made download yet. You need [Node.js](https://nodejs.org) 20 or newer. Then, in this folder:
+There is no ready-made download yet. You need [Node.js](https://nodejs.org) 20 or newer. Get this project (the green **Code** button, then **Download ZIP**, and unpack it). Then, in its folder:
 
 ```
 npm install
 npm run build
-node bin/update-watcher.js
+node bin/knotring.js
 ```
 
 Your browser opens with the list of your extensions. The page for phones is `dist/page.html`: copy it anywhere.
@@ -50,7 +50,7 @@ Your browser opens with the list of your extensions. The page for phones is `dis
 
 ## Commands
 
-| Type this after `node bin/update-watcher.js` | What it does |
+| Type this after `node bin/knotring.js` | What it does |
 | --- | --- |
 | (nothing) | Opens the page and keeps watching |
 | `compare old.crx new.crx` | Compares two versions |
@@ -115,10 +115,10 @@ What this one adds: it asks no store, covers Chrome-like browsers and Firefox, w
 
 ## The incidents behind the examples
 
-The test examples are harmless and self-written. They imitate documented cases, among them:
+The test examples are harmless and self-written. They imitate cases reported in the press, among them:
 
-- [QuickLens](https://www.bleepingcomputer.com/news/security/quicklens-chrome-extension-steals-crypto-shows-clickfix-attack/) (2026): sold, then an update removed the safety settings of websites and ran code from a server.
-- ["Save image as Type"](https://cybernews.com/security/popular-chrome-extension-stealing-affiliate-commissions/): changed owner, then opened invisible pages to collect shop commissions.
+- [QuickLens](https://www.bleepingcomputer.com/news/security/quicklens-chrome-extension-steals-crypto-shows-clickfix-attack/) (reported by BleepingComputer, 2026): according to the report it was sold, then an update removed the safety settings of websites and ran code from a server.
+- ["Save image as Type"](https://cybernews.com/security/popular-chrome-extension-stealing-affiliate-commissions/) (reported by Cybernews): according to the report it changed owner, then opened invisible pages to collect shop commissions.
 
 ## For developers
 

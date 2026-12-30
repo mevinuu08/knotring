@@ -9,8 +9,8 @@ import { zip, crx } from './pack.js';
 import { pretendHome } from './profile.js';
 
 // PROGRAM can point to the stand-alone build, to run the same tests on it.
-const program = process.env.PROGRAM ? [path.resolve(process.env.PROGRAM)] : [process.execPath, fileURLToPath(new URL('../bin/update-watcher.js', import.meta.url))];
-const start = (h, args) => spawn(program[0], [...program.slice(1), ...args], { env: { ...process.env, HOME: h.home, USERPROFILE: h.home, APPDATA: path.join(h.home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(h.home, 'AppData', 'Local'), XDG_CONFIG_HOME: '', UPDATE_WATCHER_HOME: path.join(h.home, 'private'), NO_COLOR: '1' } });
+const program = process.env.PROGRAM ? [path.resolve(process.env.PROGRAM)] : [process.execPath, fileURLToPath(new URL('../bin/knotring.js', import.meta.url))];
+const start = (h, args) => spawn(program[0], [...program.slice(1), ...args], { env: { ...process.env, HOME: h.home, USERPROFILE: h.home, APPDATA: path.join(h.home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(h.home, 'AppData', 'Local'), XDG_CONFIG_HOME: '', KNOTRING_HOME: path.join(h.home, 'private'), NO_COLOR: '1' } });
 const cli = (h, ...args) => new Promise((ok) => { const c = start(h, args); let out = '', err = ''; c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { err += d; }); c.on('close', (code) => ok({ code, out, err })); });
 const using = (fn) => async () => { const h = pretendHome(); try { await fn(h); } finally { h.done(); } };
 const lens = ATTACKS['lens tool: safety headers removed, code from a server'];
@@ -21,7 +21,7 @@ test('compare: words, JSON, page file and exit codes', using(async (h) => {
   const [text, json, fail, bad, one, option] = await Promise.all([cli(h, 'compare', a, b, '--all'), cli(h, 'compare', a, b, '--json', '--html', page), cli(h, 'compare', a, b, '--fail-on', 'look', '--quiet'), cli(h, 'compare', a, save(h, 'c.crx', 'nonsense'), '--json'), cli(h, 'compare', a), cli(h, '--nope')]);
   assert.equal(text.code, 0); assert.match(text.out, /WORTH A LOOK/); assert.match(text.out, /rules\.json/);
   const report = JSON.parse(json.out);
-  assert.equal(report.schema, 'update-watcher/report@1'); assert.equal(report.level, 3);
+  assert.equal(report.schema, 'knotring/report@1'); assert.equal(report.level, 3);
   assert.match(readFileSync(page, 'utf8'), /"mode":"report"/);
   assert.deepEqual([fail.code, fail.out], [3, '']);
   assert.equal(bad.code, 1); assert.ok(JSON.parse(bad.out).error);

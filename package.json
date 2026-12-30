@@ -1,12 +1,16 @@
 {
-  "name": "update-watcher",
+  "name": "knotring",
   "version": "0.1.0",
   "description": "See what a browser extension update really changed, in plain language. Runs on your own device.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mevinuu08/knotring.git"
+  },
   "private": true,
   "bin": {
-    "update-watcher": "bin/update-watcher.js"
+    "knotring": "bin/knotring.js"
   },
   "engines": {
     "node": ">=20"

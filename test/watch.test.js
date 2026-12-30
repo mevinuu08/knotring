@@ -141,8 +141,8 @@ test('knows where browsers live on Windows, Mac and Linux', () => {
   has(win, 'brave', 'C:\\Users\\Ann\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data'); has(win, 'firefox', 'C:\\Users\\Ann\\AppData\\Roaming\\Mozilla\\Firefox');
   has(mac, 'chrome', '/Users/ann/Library/Application Support/Google/Chrome'); has(mac, 'edge', '/Users/ann/Library/Application Support/Microsoft Edge'); has(mac, 'firefox', '/Users/ann/Library/Application Support/Firefox');
   has(linux, 'chrome', '/home/ann/.config/google-chrome'); has(linux, 'firefox', '/home/ann/snap/firefox/common/.mozilla/firefox'); has(linux, 'brave', '/home/ann/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser');
-  assert.equal(dataFolder({ platform: 'win32', home: 'C:\\Users\\Ann', env: {} }), 'C:\\Users\\Ann\\AppData\\Local\\Update Watcher');
-  assert.equal(dataFolder({ platform: 'linux', home: '/home/ann', env: {} }), '/home/ann/.local/share/update-watcher');
+  assert.equal(dataFolder({ platform: 'win32', home: 'C:\\Users\\Ann', env: {} }), 'C:\\Users\\Ann\\AppData\\Local\\Knotring');
+  assert.equal(dataFolder({ platform: 'linux', home: '/home/ann', env: {} }), '/home/ann/.local/share/knotring');
 });
 
 test('names from strangers cannot become commands', async () => {
@@ -165,7 +165,7 @@ test('start with the computer: right file for each system, on and off', async ()
   const h = pretendHome();
   try {
     const win = startupFile({ platform: 'win32', home: 'C:\\Users\\Ann', env: {}, program: ['C:\\Program Files\\uw.exe'] });
-    assert.match(win.path, /Startup\\Update Watcher\.vbs$/); assert.match(win.text, /Run """C:\\Program Files\\uw\.exe"" ""watch"" ""--quiet""", 0/);
+    assert.match(win.path, /Startup\\Knotring\.vbs$/); assert.match(win.text, /Run """C:\\Program Files\\uw\.exe"" ""watch"" ""--quiet""", 0/);
     assert.match(startupFile({ platform: 'darwin', home: '/Users/a', env: {}, program: ['/A & B/uw'] }).text, /<string>\/A &amp; B\/uw<\/string><string>watch/);
     const o = { platform: 'linux', home: h.home, env: {}, program: ['/opt/my $app/uw'] };
     assert.match(startupFile(o).text, /Exec="\/opt\/my \\\$app\/uw" "watch" "--quiet"/);

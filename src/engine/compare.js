@@ -270,7 +270,7 @@ export function compare(oldSnap, newSnap) {
   findings.forEach((f, i) => { f.id = i + 1; f.levelName = LEVELS[f.level]; });
   const level = findings[0]?.level ?? 0;
   return {
-    schema: 'update-watcher/report@1',
+    schema: 'knotring/report@1',
     name: B.m.name, from, to, oldName: A.m.name, level, verdict: verdict(level, findings), findings, lighter, notes,
     same: unchanged(A, B, findings), stats: stats(A, B),
     can: abilities(B.m), format: { old: oldSnap.type, new: newSnap.type },
