@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -28,9 +28,18 @@ jobs:
         run: |
           mkdir programs && cp dist/knotring-* programs/
           PROGRAM=$(ls programs/knotring-*) node --test test/cli.test.js
+      - name: Pack it for download
+        shell: bash
+        run: |
+          mkdir download pack && cp dist/LICENSES.txt pack/
+          name=$(basename dist/knotring-*)
+          case "$name" in
+            *.exe) cp "dist/$name" dist/LICENSES.txt download/; cp dist/page.html download/knotring.html ;;
+            *mac*) cp "dist/$name" pack/knotring; (cd pack && zip -9 "../download/$name.zip" knotring LICENSES.txt) ;;
+            *) cp "dist/$name" pack/knotring; tar -C pack -czf "download/$name.tar.gz" knotring LICENSES.txt ;;
+          esac
+          ls -l download
       - uses: actions/upload-artifact@v7
         with:
-          name: program-${{ matrix.os }}
-          path: |
-            dist/knotring-*
-            dist/page.html
+          name: download-${{ matrix.os }}
+          path: download/

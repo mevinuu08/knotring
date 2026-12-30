@@ -20,9 +20,9 @@ Every finding shows the file, the place in it, and what was there before.
 
 ## Two ways to use it
 
-### 1. The page: any phone, tablet or computer
+### 1. The page: phones, tablets and computers
 
-Open `page.html` in your browser and choose two versions of an extension (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). It works without internet. The files never leave your device.
+Open the page in your browser and choose two versions of an extension (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). It works without internet. The files never leave your device.
 
 No files at hand? Press **See an example**.
 
@@ -36,7 +36,26 @@ Phones do not let one app look at another app's extensions, so watching works on
 
 ## Start it
 
-There is no ready-made download yet. You need [Node.js](https://nodejs.org) 20 or newer. Get this project (the green **Code** button, then **Download ZIP**, and unpack it). Then, in its folder:
+Nothing needs to be installed. Download the file for your device:
+
+| Your device | Download | Then |
+| --- | --- | --- |
+| Windows | [knotring-windows-x64.exe](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-windows-x64.exe) | Double-click it |
+| Mac, 2020 or newer (Apple chip) | [knotring-mac-arm64.zip](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-mac-arm64.zip) | Double-click it, then double-click `knotring` |
+| Mac, older (Intel chip) | [knotring-mac-x64.zip](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-mac-x64.zip) | Double-click it, then double-click `knotring` |
+| Linux | [knotring-linux-x64.tar.gz](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-linux-x64.tar.gz) | Unpack it, then run `./knotring` |
+| Linux on ARM (such as Raspberry Pi, 64-bit) | [knotring-linux-arm64.tar.gz](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-linux-arm64.tar.gz) | Unpack it, then run `./knotring` |
+| Android phone or tablet | [knotring.html](https://github.com/mevinuu08/knotring/releases/latest/download/knotring.html) | Open it in your browser |
+
+**iPhone and iPad:** they normally show a downloaded page only as a preview, where the buttons do nothing. The page needs a web address to work there, and it does not have one yet.
+
+On a computer, your browser opens with the list of your extensions. A small text window stays open while the program is watching; close it to stop.
+
+**Windows and Mac will probably warn you** that the developer is unknown. The files are not signed, because a certificate costs money every year. If you want to go on: on Windows choose **More info**, then **Run anyway**. On a Mac open **System Settings**, **Privacy & Security**, and choose **Open Anyway**. If you would rather not, start it from the source code as described below. `SHA256SUMS.txt` in the [release](https://github.com/mevinuu08/knotring/releases/latest) lets you check that a file arrived unchanged.
+
+### From the source code
+
+You need [Node.js](https://nodejs.org) 20 or newer. Get this project (the green **Code** button, then **Download ZIP**, and unpack it). Then, in its folder:
 
 ```
 npm install
@@ -44,13 +63,13 @@ npm run build
 node bin/knotring.js
 ```
 
-Your browser opens with the list of your extensions. The page for phones is `dist/page.html`: copy it anywhere.
-
-`node scripts/build.js --program` (Node.js 26 or newer) makes one file that runs without installing anything. It works for the system you build it on.
+The page for phones is then `dist/page.html`. `node scripts/build.js --program` (Node.js 26 or newer) makes the one-file program for the system you build it on.
 
 ## Commands
 
-| Type this after `node bin/knotring.js` | What it does |
+Type these after the name of the program: `./knotring` on Mac and Linux, `.\knotring-windows-x64.exe` on Windows, or `node bin/knotring.js` from the source code.
+
+| Command | What it does |
 | --- | --- |
 | (nothing) | Opens the page and keeps watching |
 | `compare old.crx new.crx` | Compares two versions |
