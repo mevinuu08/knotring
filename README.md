@@ -22,7 +22,7 @@ Every finding shows the file, the place in it, and what was there before.
 
 ### 1. The page: phones, tablets and computers
 
-Open the page in your browser and choose two versions of an extension (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). It works without internet. The files never leave your device.
+Open **[mevinuu08.github.io/knotring](https://mevinuu08.github.io/knotring/)** and choose two versions of an extension (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). The files never leave your device: the comparing happens in your browser. You can also [download the page](https://github.com/mevinuu08/knotring/releases/latest/download/knotring.html) and use it without internet.
 
 No files at hand? Press **See an example**.
 
@@ -45,9 +45,7 @@ Nothing needs to be installed. Download the file for your device:
 | Mac, older (Intel chip) | [knotring-mac-x64.zip](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-mac-x64.zip) | Double-click it, then double-click `knotring` |
 | Linux | [knotring-linux-x64.tar.gz](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-linux-x64.tar.gz) | Unpack it, then run `./knotring` |
 | Linux on ARM (such as Raspberry Pi, 64-bit) | [knotring-linux-arm64.tar.gz](https://github.com/mevinuu08/knotring/releases/latest/download/knotring-linux-arm64.tar.gz) | Unpack it, then run `./knotring` |
-| Android phone or tablet | [knotring.html](https://github.com/mevinuu08/knotring/releases/latest/download/knotring.html) | Open it in your browser |
-
-**iPhone and iPad:** they normally show a downloaded page only as a preview, where the buttons do nothing. The page needs a web address to work there, and it does not have one yet.
+| Phone or tablet | Nothing to download | Open [the page](https://mevinuu08.github.io/knotring/) |
 
 On a computer, your browser opens with the list of your extensions. A small text window stays open while the program is watching; close it to stop.
 
@@ -84,7 +82,7 @@ For other programs: add `--json`. For automatic checks: `--fail-on look` ends wi
 
 ## Your privacy
 
-- No account, no tracking, no server of ours.
+- No account, no tracking, no server of ours. The online page is hosted by GitHub, which sees that someone visits it, like any website. It does not see your files.
 - It reads only the folders where browsers keep extensions. Never your history, passwords or cookies.
 - It asks no store about your extensions. What you have installed stays on your computer.
 - **One exception, off by default:** "Ask Mozilla who publishes my Firefox add-ons". If you turn it on, Mozilla is asked for the developer's name when a Firefox add-on updates. Mozilla then learns that someone at your internet address asked about it.
