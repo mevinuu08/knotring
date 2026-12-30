@@ -22,6 +22,7 @@ test('Safari: an extension inside an app is found, and its update is explained',
   const [u] = (await look()).updates, report = await h.library.report(u.id);
   assert.deepEqual([u.from, u.to, u.level], ['5.7', '5.8', 3]);
   assert.ok(report.findings.some((f) => f.code === 'rules.strip')); assert.ok(report.notes.some((n) => /Mac app/.test(n)));
+  assert.doesNotMatch(JSON.stringify(report.findings.map((f) => f.why)), /Chrome/); assert.doesNotMatch(report.findings.map((f) => f.title).join(), /Chrome/);
 }));
 
 test('Safari: the version is that of the app, even if the files inside never say so', using(async (h, look) => {

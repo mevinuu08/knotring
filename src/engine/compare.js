@@ -80,7 +80,7 @@ function covers(old, pattern) {
   return hostOk && ((a[3] ?? '/*') === '/*' || a[3] === b[3]);
 }
 
-export function compare(oldSnap, newSnap) {
+export function compare(oldSnap, newSnap, { engine } = {}) {
   const A = index(oldSnap), B = index(newSnap);
   const from = A.m.version, to = B.m.version;
   const findings = [], lighter = [], notes = [];
@@ -113,7 +113,7 @@ export function compare(oldSnap, newSnap) {
     const wasOptional = A.m.optionalPermissions.includes(p);
     const uses = usedBy(p);
     for (const [, w] of FEATURES) if (w.needs.includes(p)) explained.add(w.id);
-    const chromium = !B.m.geckoId;
+    const chromium = !B.m.geckoId && engine !== 'safari';
     add({
       code: 'permission.' + p, area: 'access', level: wasOptional ? Math.min(KNOW, words?.level ?? KNOW) : words?.level ?? KNOW,
       title: words ? `It can now ${words.can}` : `It asks for a new permission: ${p}`,

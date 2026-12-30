@@ -48,7 +48,7 @@ export async function check(library, { folders = browserFolders(), pool, deep = 
         id = createHash('sha256').update(`${before.fingerprint}>${fingerprint}`).digest('hex').slice(0, 16);
         const old = await library.summary(before.fingerprint, async () => takeSnapshot(await library.openKept(before.fingerprint), { study: pool?.study })).catch(() => null);
         if (old) {
-          report = compare(named(old, ext.version && before.version), snap);
+          report = compare(named(old, ext.version && before.version), snap, { engine: ext.engine });
           if (report.from === report.to && (before.build ?? null) === (ext.build ?? null)) silentEdit(report);
           if (ext.engine === 'safari') report.notes.push(APP_NOTE);
         } else result.problems.push({ name: snap.manifest.name, why: 'was updated, but the earlier copy could not be read' });
