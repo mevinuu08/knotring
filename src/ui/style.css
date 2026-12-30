@@ -146,6 +146,6 @@ select { min-height: 44px; padding: 4px 14px; border-radius: 14px 18px 15px 20px
   body { font-size: 16px; } .versus { grid-template-columns: minmax(0, 1fr); } .versus div { border-radius: 26px 22px 8px 8px; } .versus div + div { border-radius: 8px 8px 24px 28px; }
   .why, .more { margin-left: 0; } .change h3 button { font-size: 19px; } .slots li { padding: 14px 16px; min-height: 84px; } .area { font-size: 25px; } nav { gap: 18px; }
 }
-@media (prefers-reduced-motion: no-preference) { ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; } }
+@media (prefers-reduced-motion: no-preference) { .fresh > .band > * { animation: fresh .28s ease-out; } @keyframes fresh { from { opacity: 0; } } }
 @media (forced-colors: active) { .buttons button, .button { border: 2px solid ButtonText; } .change h3 button::before { background: CanvasText; } }
 @media print { nav, .buttons, .back, .skip { display: none !important; } .hero, .lower { background: none; } pre { max-height: none; } .change { break-inside: avoid; } .heroin { grid-template-columns: 1.3fr 1fr; } }

@@ -18,11 +18,12 @@ const call = async (what, body) => {
 
 function put(view, { focus = true, title } = {}) {
   document.title = title ? `${title} · ${NAME}` : NAME;
-  const swap = () => { main.replaceChildren(view); for (const a of document.querySelectorAll('nav a')) if (a.hash === (location.hash || a.closest('nav').dataset.home)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); };
-  const after = () => { if (focus) document.getElementById('title')?.focus({ preventScroll: true }); };
-  if (focus) scrollTo(0, 0);
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || !focus || !shown) { shown = true; swap(); after(); return; }
-  document.startViewTransition(() => { swap(); after(); });
+  // The new screen fades in by CSS. A view transition would swallow clicks until it ends.
+  if (focus && shown) view.classList.add('fresh');
+  shown = true;
+  main.replaceChildren(view);
+  for (const a of document.querySelectorAll('nav a')) if (a.hash === (location.hash || a.closest('nav').dataset.home)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  if (focus) { scrollTo(0, 0); document.getElementById('title')?.focus({ preventScroll: true }); }
 }
 
 const saveButton = (report) => start.mode !== 'report' && h('button', { type: 'button', onclick: () => save(report), text: 'Save report' });

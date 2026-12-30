@@ -44,6 +44,17 @@ test('two files give a report, in either order, without going online', using({},
   await tab.getByRole('link', { name: 'Compare two others' }).click(); await wait(tab, /really change/);
 }));
 
+test('a click while the screens fade is not lost', using({}, async (tab) => {
+  // Slows every fade down, as on a very slow device.
+  await tab.evaluate(() => { const slow = () => { for (const a of document.getAnimations()) if (a.playbackRate === 1) a.playbackRate = 0.1; requestAnimationFrame(slow); }; slow(); });
+  await tab.getByRole('button', { name: 'See an example' }).click();
+  await wait(tab, /worth a look/);
+  await tab.waitForTimeout(300);
+  const { x, y, width, height } = await tab.locator('.back').boundingBox();
+  await tab.mouse.click(x + width / 2, y + height / 2);
+  await wait(tab, /really change/);
+}));
+
 test('one file at a time works, and mistakes are explained', using({}, async (tab) => {
   const o = Object.values(ORDINARY)[0];
   await tab.setInputFiles('#files', save('a.zip', zip(o.old)));
