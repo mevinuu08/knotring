@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { writeFile, readFile, open as openFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NAME, COMMAND, VERSION } from '../name.js';
-import { takeSnapshot, compare, compareVersions, LOOK } from '../engine/index.js';
+import { takeSnapshot, compare, compareVersions, describe, LOOK } from '../engine/index.js';
 import { openPath } from './open.js';
 import { Pool } from './pool.js';
 import { Library, dataFolder } from './library.js';
@@ -11,11 +11,14 @@ import { check, keepWatching } from './watch.js';
 import { serve } from './server.js';
 import { openInBrowser, notify, setStartup, startsUp } from './system.js';
 import { loadPage } from './page.js';
+import { askNews, NEWS_PAGE } from './news.js';
 
 const HELP = `${NAME} ${VERSION}: see what a browser extension update really changed.
 
   ${COMMAND}                       Open your extensions in the browser and keep watching
   ${COMMAND} compare OLD NEW       Compare two versions (.crx, .xpi, .zip or a folder)
+  ${COMMAND} look FILE             Show what one extension can do. Also works with
+                                 the name of a watched extension
   ${COMMAND} check                 Look at installed extensions once
   ${COMMAND} watch                 Keep looking, without opening a page
   ${COMMAND} list                  Show watched extensions and their updates
@@ -26,8 +29,8 @@ const HELP = `${NAME} ${VERSION}: see what a browser extension update really cha
 
 Options
   --json             Machine-readable output
-  --html FILE        compare, show: also save the report as a page
-  --all              compare, show: include routine changes
+  --html FILE        compare, show, look: also save the report as a page
+  --all              compare, show, look: include the small things
   --fail-on LEVEL    compare: exit with code 3 if there is a change at this level
                      or higher (look, know or routine)
   --no-open          Do not open the browser
@@ -54,7 +57,7 @@ export async function main(argv, io = { out: (t) => process.stdout.write(t), err
 
   const [command = 'open', ...rest] = words;
   const library = new Library(dataFolder());
-  const run = { open: () => openPage(library, values, io), compare: () => compareTwo(rest, values, io), check: () => checkOnce(library, values, io), watch: () => watch(library, values, io), list: () => list(library, values, io), show: () => show(library, rest, values, io), copy: () => copyOut(library, rest, io), startup: () => startup(rest, io), forget: () => forget(library, values, io) }[command];
+  const run = { open: () => openPage(library, values, io), compare: () => compareTwo(rest, values, io), look: () => lookAt(library, rest, values, io), check: () => checkOnce(library, values, io), watch: () => watch(library, values, io), list: () => list(library, values, io), show: () => show(library, rest, values, io), copy: () => copyOut(library, rest, io), startup: () => startup(rest, io), forget: () => forget(library, values, io) }[command];
   if (!run) { io.err(`"${clean(command)}" is not something ${NAME} can do.\nTry "${COMMAND} --help".\n`); return 2; }
   try { return await run(); } catch (error) {
     const expected = error.name === 'PackageError' || ['ENOENT', 'EACCES', 'EEXIST', 'ENOSPC', 'EPERM'].includes(error.code);
@@ -76,19 +79,50 @@ async function compareTwo(files, values, io) {
   } finally { await pool.close(); }
 }
 
-async function output(report, values, io) {
+async function lookAt(library, [what], values, io) {
+  if (!what) { io.err(`Example: ${COMMAND} look extension.crx\n`); return 2; }
+  const e = Object.values((await library.read()).extensions).find((x) => x.id === what || x.name.toLowerCase() === what.toLowerCase());
+  const kept = e?.versions.findLast((v) => v.kept && v.version === e.version);
+  const pool = new Pool();
+  try {
+    const look = describe(await takeSnapshot(kept ? await library.openKept(kept.fingerprint) : await openPath(what), { study: pool.study }));
+    await output(look, values, io, lookText);
+    return 0;
+  } finally { await pool.close(); }
+}
+
+async function output(report, values, io, words = asText) {
   if (values.html) {
     const page = (await loadPage()).replace('{"mode":"page"}', () => JSON.stringify({ mode: 'report', report }).replace(/</g, '\\u003c'));
     await writeFile(values.html, page);
   }
-  if (values.json) io.out(JSON.stringify(report, null, 2) + '\n'); else if (!values.quiet) io.out(asText(report, values.all, io));
+  if (values.json) io.out(JSON.stringify(report, null, 2) + '\n'); else if (!values.quiet) io.out(words(report, values.all, io));
   if (values.html && !values.json && !values.quiet) io.out(`Saved ${clean(path.resolve(values.html))}\n`);
 }
 
-function asText(r, all, io) {
+function painter(io) {
   const paint = (code, t) => (io.colour ? `\u001b[${code}m${t}\u001b[0m` : t);
   const width = Math.min(96, io.width || 88);
   const wrap = (t, pad) => { const out = []; let line = pad; for (const w of clean(t).split(/\s+/)) { if (line.length + w.length > width && line.trim()) { out.push(line.trimEnd()); line = pad; } line += w + ' '; } return [...out, line.trimEnd()].join('\n'); };
+  const where = (e) => [paint(2, `    ${clean(e.file)}${e.line ? `:${e.line}${e.column ? `:${e.column}` : ''}` : ''}${e.runs ? ` (${clean(e.runs)})` : ''}`), ...(e.code ? [paint(2, `      ${clean(e.code).slice(0, width - 8)}`)] : [])];
+  return { paint, wrap, where };
+}
+
+function lookText(look, all, io) {
+  const { paint, wrap, where } = painter(io);
+  const lines = [paint(1, `${clean(look.name)}  ${clean(look.version)}`), look.level > 1 ? 'What it can do. A wide reach is normal for many useful extensions.' : 'It has no special abilities.'];
+  for (const [level, name] of [[3, 'WHAT STANDS OUT'], [2, 'WHAT ELSE IT DOES'], [1, 'SMALL THINGS']]) {
+    const list = look.findings.filter((f) => f.level === level);
+    if (!list.length) continue;
+    if (level === 1 && !all) { lines.push('', paint(2, `${list.length} small ${list.length === 1 ? 'thing' : 'things'} not shown (add --all).`)); continue; }
+    lines.push('', paint(1, name));
+    for (const f of list) lines.push('', `  ${paint(1, clean(f.title))}`, wrap(f.why, '  '), ...f.evidence.slice(0, 2).flatMap(where));
+  }
+  return lines.join('\n') + '\n\n';
+}
+
+function asText(r, all, io) {
+  const { paint, wrap, where } = painter(io);
   const tint = { 3: '1;31', 2: '1;33', 1: '2' }, names = { 3: 'WORTH A LOOK', 2: 'GOOD TO KNOW', 1: 'ROUTINE' };
   const lines = [paint(1, `${clean(r.name)}  ${clean(r.from)} -> ${clean(r.to)}`), wrap(r.verdict.text, ''), ...r.notes.map((n) => wrap(`Note: ${n}`, ''))];
   for (const level of [3, 2, 1]) {
@@ -99,7 +133,7 @@ function asText(r, all, io) {
     for (const f of list) {
       lines.push('', `  ${paint(1, clean(f.title))}`, wrap(f.why, '  '));
       if (f.before) lines.push(wrap(f.after ? `Before: ${f.before}  Now: ${f.after}` : f.before.endsWith('.') ? f.before : `Before: ${f.before}`, '    '));
-      for (const e of f.evidence.slice(0, 3)) lines.push(paint(2, `    ${clean(e.file)}${e.line ? `:${e.line}${e.column ? `:${e.column}` : ''}` : ''}${e.runs ? ` (${clean(e.runs)})` : ''}`), ...(e.code ? [paint(2, `      ${clean(e.code).slice(0, width - 8)}`)] : []));
+      lines.push(...f.evidence.slice(0, 3).flatMap(where));
     }
   }
   if (r.lighter.length) lines.push('', 'It gave something up', ...r.lighter.map((t) => wrap(t, '  ')));
@@ -131,6 +165,8 @@ function watcher(library, pool, values, io) {
     if (r.updates.length || r.first.length || r.removed.length) { if (values.json) io.out(JSON.stringify(pageAnswer(r)) + '\n'); else if (!values.quiet) tell(r, io); }
     const look = r.updates.filter((u) => u.level === LOOK);
     if (look.length && (await library.read()).settings.notify) notify(look.length === 1 ? `${look[0].name} was updated` : `${look.length} extension updates are worth a look`, look.length === 1 ? look[0].main : look.map((u) => u.name).join(', '));
+    const fresh = await askNews(library).catch(() => null);
+    if (fresh) { if (!values.json && !values.quiet) io.out(`${NAME} ${fresh} is out: ${NEWS_PAGE}\n`); if ((await library.read()).settings.notify) notify(`${NAME} ${fresh} is out`, 'You can get it on the download page.'); }
   } });
 }
 const untilStopped = () => new Promise((resolve) => { for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(s, resolve); });
@@ -160,7 +196,7 @@ async function openPage(library, values, io) {
   }
   const pool = new Pool();
   let watching = null;
-  const server = await serve({ library, page, actions: { check: () => watching?.now() } });
+  const server = await serve({ library, page, actions: { check: () => watching?.now(), news: () => askNews(library).catch(() => null) } });
   if (mine.file) await library.write('running.json', JSON.stringify({ pid: process.pid, address: server.address }));
   if (!mine.other) watching = watcher(library, pool, { ...values, quiet: true }, io);
   else watching = { now: () => check(library, { pool }), stop: async () => {} }; // a quiet watcher is already on duty

@@ -7,6 +7,9 @@ import path from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { setStartup, startsUp } from './system.js';
 import { PackageError } from '../engine/limits.js';
+import { describe, takeSnapshot } from '../engine/index.js';
+import { newer, NEWS_PAGE } from './news.js';
+import { VERSION } from '../name.js';
 
 /** `actions.check()` runs a round now. Resolves to {address, close}. */
 export async function serve({ library, page, actions, port = 0, startup = { get: startsUp, set: setStartup }, downloads = path.join(homedir(), 'Downloads') }) {
@@ -18,7 +21,7 @@ export async function serve({ library, page, actions, port = 0, startup = { get:
 
   const state = async () => {
     const data = await library.read();
-    return { extensions: data.extensions, settings: data.settings, lastCheck: data.lastCheck, places: data.places, problems, folder: library.folder, size: await library.size(), startup: await startup.get() };
+    return { extensions: data.extensions, settings: data.settings, lastCheck: data.lastCheck, places: data.places, problems, folder: library.folder, size: await library.size(), startup: await startup.get(), version: VERSION, newer: newer(data), newsPage: NEWS_PAGE };
   };
   const oldCopy = (e, report) => e?.versions.findLast((v) => v.kept && v.version === report.from);
   const routes = {
@@ -28,6 +31,13 @@ export async function serve({ library, page, actions, port = 0, startup = { get:
       if (!report) return null;
       const e = (await library.read()).extensions[report.key];
       return { ...report, versions: e?.versions.length ?? 2, reviewed: !!e?.reports.find((r) => r.id === id)?.reviewed, keptOld: !!oldCopy(e, report) };
+    },
+    'GET look': async (_, id) => {
+      const key = decodeURIComponent(id ?? ''), { extensions } = await library.read();
+      const e = Object.hasOwn(extensions, key) ? extensions[key] : null, now = e?.versions.findLast((v) => v.kept && v.version === e.version);
+      if (!now) return null;
+      const look = describe(await library.summary(now.fingerprint, async () => takeSnapshot(await library.openKept(now.fingerprint))));
+      return { ...look, versions: e.versions.length + 1, seen: e.firstSeen };
     },
     'POST copy': async ({ id }) => {
       const report = await library.report(String(id));
@@ -45,9 +55,10 @@ export async function serve({ library, page, actions, port = 0, startup = { get:
     'POST settings': async (body) => {
       if (typeof body.startup === 'boolean') await startup.set(body.startup);
       await library.change((data) => {
-        for (const name of ['notify', 'owners']) if (typeof body[name] === 'boolean') data.settings[name] = body[name];
+        for (const name of ['notify', 'owners', 'news']) if (typeof body[name] === 'boolean') data.settings[name] = body[name];
         if ([2, 4, 8, 16].includes(body.keep)) data.settings.keep = body.keep;
       });
+      if (body.news === true) await actions.news?.();
       return { ok: true };
     },
   };
@@ -74,9 +85,9 @@ export async function serve({ library, page, actions, port = 0, startup = { get:
         body = JSON.parse(text || '{}') ?? {};
       }
       const result = await run(body, id);
-      return result ? send(200, JSON.stringify(result)) : send(404, '{"error":"That report is no longer there."}');
+      return result ? send(200, JSON.stringify(result)) : send(404, '{"error":"That is no longer there."}');
     } catch (error) {
-      return send(error instanceof SyntaxError ? 400 : 500, JSON.stringify({ error: error instanceof PackageError ? error.message : 'Something went wrong inside the program.' }));
+      return send(error instanceof SyntaxError || error instanceof URIError ? 400 : 500, JSON.stringify({ error: error instanceof PackageError ? error.message : 'Something went wrong inside the program.' }));
     }
   });
   server.requestTimeout = 120_000;

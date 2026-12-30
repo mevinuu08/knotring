@@ -31,28 +31,30 @@ async function load(inputs) {
   return out;
 }
 
-export function compareView({ show, say, example: open = false }) {
+export function compareView({ show, showLook, say, example: open = false }) {
   const chosen = [];
   const error = h('p', { class: 'error', role: 'alert' });
   const slots = h('ol', { class: 'slots' });
   const pick = h('input', { type: 'file', id: 'files', multiple: true, class: 'away' });
   const folder = h('input', { type: 'file', id: 'folder', webkitdirectory: true, class: 'away', tabindex: '-1' });
   const bar = h('progress', { max: '1', value: '0', 'aria-label': 'Reading the files' });
+  const single = h('div', { class: 'single buttons', hidden: true }, h('button', { type: 'button', class: 'quiet', onclick: () => start([...chosen]), text: 'See what this one can do' }), h('span', { class: 'small', text: 'or add the other version to compare them.' }));
   const working = h('div', { class: 'working', hidden: true }, bar, h('p', { text: 'Reading every script. Big extensions can take a minute on a phone.' }));
 
   const draw = () => {
     slots.replaceChildren(...['First version', 'Second version'].map((name, i) => h('li', { class: chosen[i] ? 'full' : '' }, h('span', { text: chosen[i]?.name ?? name }), chosen[i] ? h('button', { type: 'button', class: 'plain', 'aria-label': `Remove ${chosen[i].name}`, onclick: () => { chosen.splice(i, 1); draw(); }, text: 'Remove' }) : h('small', { text: 'not chosen yet' }))));
+    single.hidden = chosen.length !== 1;
   };
   const add = async (inputs) => {
     error.textContent = '';
     if (!inputs.length) return;
     if (chosen.length + inputs.length > 2) { if (inputs.length > 2) { error.textContent = 'Please choose two versions, not more.'; return; } chosen.length = 0; }
     chosen.push(...inputs); draw();
-    if (chosen.length === 2) await start([...chosen]); else say(`${chosen[0].name} added. Now add the other version.`);
+    if (chosen.length === 2) await start([...chosen]); else say(`${chosen[0].name} added. See what it can do, or add the other version.`);
   };
   const start = async (inputs) => {
-    working.hidden = false; view.classList.add('busy'); error.textContent = ''; say('Comparing');
-    try { const { report } = await run(inputs, ({ progress }) => { bar.value = progress; }); show(report); } catch (problem) {
+    working.hidden = false; view.classList.add('busy'); error.textContent = ''; say(inputs.length === 1 ? 'Reading the files' : 'Comparing');
+    try { const { report, look } = await run(inputs, ({ progress }) => { bar.value = progress; }); if (look) showLook(look); else show(report); } catch (problem) {
       error.textContent = problem.message; chosen.length = 0; draw();
     } finally { working.hidden = true; view.classList.remove('busy'); bar.value = 0; }
   };
@@ -68,8 +70,8 @@ export function compareView({ show, say, example: open = false }) {
     h('div', { class: 'ground' }, slice({ seed: 'compare two', versions: 5, title: '' })),
     h('div', { class: 'dropin' },
       h('h1', { id: 'title', tabindex: '-1', text: 'What did that update really change?' }),
-      h('p', { class: 'lead', text: 'Choose two versions of a browser extension. You get the differences that matter, in plain words. Nothing leaves this device.' }),
-      slots,
+      h('p', { class: 'lead', text: 'Choose two versions of a browser extension to see the differences that matter. Or choose just one to see what it can do. Nothing leaves this device.' }),
+      slots, single,
       h('div', { class: 'buttons' }, h('label', { for: 'files', class: 'button' }, 'Choose files'), pick, 'webkitdirectory' in folder && matchMedia('(hover: hover)').matches && [h('label', { for: 'folder', class: 'button quiet' }, 'Choose a folder'), folder], h('button', { type: 'button', class: 'quiet', onclick: example, text: 'See an example' })),
       h('p', { class: 'small', text: '.crx, .xpi, .zip or an unpacked folder, in any order. On a computer you can also drop them here.' }),
       error, working));

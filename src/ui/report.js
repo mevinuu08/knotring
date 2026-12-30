@@ -64,7 +64,7 @@ function advice(report, restore) {
       restore && h('li', {}, h('strong', { text: `Version ${report.from} is still here.` }), ' You can save it as a folder, to compare it, show it to someone or load it by hand.', h('div', { class: 'buttons' }, restore)))));
 }
 
-function finding(f, startOpen, items) {
+export function finding(f, startOpen, items) {
   const id = `change-${f.id}`;
   const panel = h('div', { id: `${id}-more`, class: 'more' },
     f.after ? h('dl', { class: 'versus' }, h('div', {}, h('dt', { text: 'Before' }), h('dd', { text: f.before })), h('div', {}, h('dt', { text: 'Now' }), h('dd', { text: f.after }))) : f.before && h('p', { class: 'small', text: /[.!]$/.test(f.before) ? f.before : `Before: ${f.before}` }),
@@ -100,7 +100,7 @@ export function asText(r) {
   lines.push('This shows what changed. It does not say whether the extension is safe.');
   return lines.join('\n');
 }
-async function copy(button, text) {
+export async function copy(button, text) {
   const old = button.textContent;
   let ok = true;
   try { await navigator.clipboard.writeText(text); } catch {

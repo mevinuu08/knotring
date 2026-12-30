@@ -10,6 +10,7 @@ if (!process.argv.includes('--share')) {
   writeFileSync(new URL('site/phone.webp', root), await webp(await t.screenshot(), 780, 1500));
   const { readFileSync } = await import('node:fs');
   writeFileSync(new URL('site/computer.webp', root), await webp(readFileSync(new URL('shots/screen-desktop-light.png', root)), 1360, 850));
+  writeFileSync(new URL('site/overview.webp', root), await webp(readFileSync(new URL('shots/overview-desktop-light.png', root)), 1360, 850));
 } else {
   await buildSite();
   const t = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' });

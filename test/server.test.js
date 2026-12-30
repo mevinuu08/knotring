@@ -33,6 +33,10 @@ test('the page, list, report, settings and "reviewed" work', () => using(async (
   const state = async () => JSON.parse((await ask(at + 'api/state')).text);
   const [ext] = Object.values((await state()).extensions);
   assert.equal(ext.reports.length, 1); assert.ok(ext.can.length > 0);
+  const portrait = await ask(at + 'api/look/' + encodeURIComponent(ext.key)), told = JSON.parse(portrait.text);
+  assert.deepEqual([portrait.status, told.schema, told.version, told.reach[0], told.versions], [200, 'knotring/look@1', '5.8', 'every-site', 3]);
+  for (const bad of ['constructor', '__proto__', 'chromium%3Anobody', '..%2f..']) assert.equal((await ask(at + 'api/look/' + bad)).status, 404, bad);
+  assert.equal((await ask(at + 'api/look/%zz')).status, 400);
   const id = ext.reports[0].id;
   assert.equal(JSON.parse((await ask(at + 'api/report/' + id)).text).level, 3);
   for (const end of ['Lens Tool 5.7', 'Lens Tool 5.7 (2)']) { const { folder } = JSON.parse((await ask(at + 'api/copy', { method: 'POST', headers: json, body: JSON.stringify({ id }) })).text); assert.equal(folder, path.join(h.home, 'Downloads', end)); assert.ok(existsSync(path.join(folder, 'manifest.json'))); }
@@ -45,6 +49,20 @@ test('the page, list, report, settings and "reviewed" work', () => using(async (
   await ask(at + 'api/settings', { method: 'POST', headers: json, body: '{"keep":99999}' });
   assert.equal((await state()).settings.keep, 8);
 }));
+
+test('asking for news of a new version is off at first, and starts when it is turned on', async () => {
+  const h = pretendHome();
+  let asked = 0;
+  const server = await serve({ library: h.library, page: PAGE, actions: { news: async () => { asked++; } }, startup: { get: async () => false, set: async () => {} } });
+  try {
+    const set = (body) => ask(server.address + 'api/settings', { method: 'POST', headers: json, body: JSON.stringify(body) }), state = async () => JSON.parse((await ask(server.address + 'api/state')).text);
+    assert.deepEqual([(await state()).settings.news, (await state()).newer], [false, null]);
+    await set({ notify: true }); assert.equal(asked, 0);
+    await set({ news: true }); assert.equal(asked, 1); assert.equal((await state()).settings.news, true);
+    await h.library.change((d) => { d.news = { asked: '2027-01-01', latest: '99.0.0' }; }); assert.equal((await state()).newer, '99.0.0');
+    await set({ news: false }); assert.equal(asked, 1); assert.equal((await state()).newer, null);
+  } finally { await server.close(); h.done(); }
+});
 
 test('other websites and other programs cannot use it', () => using(async (h, at) => {
   const { port, pathname } = new URL(at);

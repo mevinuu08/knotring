@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { reportView } from './report.js';
+import { lookView } from './look.js';
 import { compareView } from './compare.js';
 import { homeView } from './home.js';
 import { mark } from './slice.js';
@@ -8,7 +9,7 @@ import { NAME } from '../name.js';
 const start = JSON.parse(document.getElementById('start').textContent || '{}'); // {mode, report?}
 const main = document.getElementById('main'), live = document.getElementById('live');
 const say = (t) => { live.textContent = t; };
-let state = null, shown = false, lastReport = start.report ?? null;
+let state = null, shown = false, lastReport = start.report ?? null, lastLook = null;
 
 const call = async (what, body) => {
   const answer = await fetch(`api/${what}`, body === undefined && what !== 'check' ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
@@ -35,7 +36,7 @@ function save(report) {
   const text = copy.outerHTML, tag = 'id="start">', at = text.indexOf(tag) + tag.length;
   const parts = ['<!doctype html>\n', text.slice(0, at).replace("connect-src 'self'", "connect-src 'none'"), JSON.stringify({ mode: 'report', report }).replace(/</g, '\\u003c'), text.slice(text.indexOf('</script>', at))];
   const url = URL.createObjectURL(new Blob(parts, { type: 'text/html' }));
-  const link = h('a', { href: url, download: `${report.name} ${report.from} to ${report.to}.html`.replace(/[^\p{L}\p{N} ._-]/gu, '') });
+  const link = h('a', { href: url, download: `${report.name} ${report.version ?? `${report.from} to ${report.to}`}.html`.replace(/[^\p{L}\p{N} ._-]/gu, '') });
   document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
@@ -43,7 +44,7 @@ function save(report) {
 async function route() {
   const hash = decodeURIComponent(location.hash.slice(1));
   if (/^change-\d+$/.test(hash)) return;
-  if (start.mode === 'report') { put(reportView(start.report), { title: start.report.name, focus: false }); return; }
+  if (start.mode === 'report') { put(start.report.schema.startsWith('knotring/look') ? lookView(start.report) : reportView(start.report), { title: start.report.name, focus: false }); return; }
   try {
     if (hash.startsWith('report/')) {
       const id = hash.slice(7);
@@ -56,17 +57,22 @@ async function route() {
         return;
       }
     }
+    if (hash.startsWith('look/')) {
+      const id = hash.slice(5), own = id === 'latest';
+      const look = own ? lastLook : await call(`look/${encodeURIComponent(id)}`);
+      if (look) { put(lookView(look, { versions: look.versions, seen: look.seen, back: h('a', { class: 'back', href: own ? '#compare' : '#home', text: own ? 'Choose other files' : 'All extensions' }), actions: [saveButton(look)] }), { title: look.name }); return; }
+    }
     if (start.mode === 'app' && hash !== 'compare') { state = await call('state'); put(home(), { title: null }); return; }
   } catch (error) { put(h('article', { class: 'band hero' }, h('h1', { id: 'title', tabindex: '-1', text: 'That did not work' }), h('p', { class: 'lead', role: 'alert', text: error.message }), h('p', {}, h('a', { href: '#home', text: 'Back to the start' })))); return; }
   if (hash === 'example') history.replaceState(null, '', '#compare'); // so that Back does not run it again
-  put(compareView({ say, example: hash === 'example', show: (report) => { lastReport = report; if (location.hash === '#report/latest') route(); else location.hash = '#report/latest'; } }), { title: null });
+  put(compareView({ say, example: hash === 'example', showLook: (look) => { lastLook = look; if (location.hash === '#look/latest') route(); else location.hash = '#look/latest'; }, show: (report) => { lastReport = report; if (location.hash === '#report/latest') route(); else location.hash = '#report/latest'; } }), { title: null });
 }
 const home = () => homeView(state, { call, say, refresh: async (quiet) => { state = await call('state'); if (!quiet) { put(home(), { focus: false }); say('Finished checking'); } } });
 
 document.querySelector('header.top a').prepend(mark());
 const nav = document.querySelector('nav');
 nav.dataset.home = start.mode === 'app' ? '#home' : '#compare';
-if (start.mode === 'app') nav.append(h('a', { href: '#home', text: 'My extensions' }), h('a', { href: '#compare', text: 'Compare two files' }));
+if (start.mode === 'app') nav.append(h('a', { href: '#home', text: 'My extensions' }), h('a', { href: '#compare', text: 'Check files' }));
 addEventListener('hashchange', route);
 addEventListener('beforeprint', () => { for (const b of document.querySelectorAll('.change h3 button[aria-expanded=false]')) b.click(); });
 route();

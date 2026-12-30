@@ -173,3 +173,15 @@ test('start with the computer: right file for each system, on and off', async ()
     await setStartup(false, o); assert.equal(await startsUp(o), false);
   } finally { h.done(); }
 });
+
+test('extensions seen by an older version of this program get their overview at the next look', async () => {
+  const h = pretendHome();
+  try {
+    h.chromium('chrome', Object.values(ATTACKS)[0].old);
+    await check(h.library, { folders: h.folders });
+    await h.library.change((d) => { for (const e of Object.values(d.extensions)) delete e.look; });
+    const r = await check(h.library, { folders: h.folders, deep: false });
+    assert.deepEqual([r.updates.length, r.first.length, r.problems.length], [0, 0, 0]);
+    assert.deepEqual(Object.values((await h.library.read()).extensions)[0].look.reach, ['every-site']);
+  } finally { h.done(); }
+});

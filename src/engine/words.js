@@ -2,6 +2,7 @@
 // for that permission, so an update can add it without the browser asking you.
 // level: 3 worth a look, 2 good to know, 1 routine.
 export const PERMISSIONS = {
+  __proto__: null, // an extension may ask for a "constructor"
   cookies: { can: 'read and change cookies, which keep you signed in to websites', level: 3, quiet: true },
   history: { can: 'read and change your browsing history', level: 3 },
   bookmarks: { can: 'read and change your bookmarks', level: 3 },
@@ -127,3 +128,17 @@ export function trackerName(host) {
   for (let i = 0; i < parts.length - 1; i++) { const name = TRACKERS[parts.slice(i).join('.')]; if (name) return name; }
   return null;
 }
+
+// The overview sorts what extensions can do into a few plain groups, widest reach first.
+export const REACH = [
+  { id: 'every-site', can: 'see and change every website you visit', needs: [] },
+  { id: 'control', can: 'take full control of web pages, as developer tools do', needs: ['debugger'] },
+  { id: 'cookies', can: 'read cookies, which keep you signed in', needs: ['cookies'] },
+  { id: 'visits', can: 'see which pages you go to', needs: ['history', 'tabs', 'webNavigation', 'topSites', 'sessions'] },
+  { id: 'requests', can: 'watch or change what your browser asks for', needs: ['webRequest', 'webRequestBlocking', 'declarativeNetRequest', 'declarativeNetRequestWithHostAccess', 'proxy'] },
+  { id: 'programs', can: 'talk to programs on your computer', needs: ['nativeMessaging'] },
+  { id: 'screen', can: 'take pictures of tabs or your screen', needs: ['desktopCapture', 'tabCapture', 'pageCapture'] },
+  { id: 'clipboard', can: 'read what you copy', needs: ['clipboardRead'] },
+  { id: 'others', can: 'see and switch off your other extensions', needs: ['management'] },
+  { id: 'code', can: 'run code that is not in its own files', needs: ['userScripts'] },
+];

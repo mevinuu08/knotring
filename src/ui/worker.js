@@ -1,5 +1,5 @@
 // Runs the comparison away from the page, so the page never freezes.
-import { openPackage, takeSnapshot, compare, compareVersions } from '../engine/index.js';
+import { openPackage, takeSnapshot, compare, compareVersions, describe } from '../engine/index.js';
 
 export async function compareFiles(inputs, tell) {
   const snaps = [];
@@ -8,6 +8,7 @@ export async function compareFiles(inputs, tell) {
     const pkg = input.files ? fromFolder(input) : await openPackage(input.bytes, input.name);
     snaps.push(await takeSnapshot(pkg, { onProgress: (p) => tell({ progress: (i + p) / inputs.length, name: input.name }) }));
   }
+  if (snaps.length === 1) return { look: describe(snaps[0]) };
   // People drop files in any order; the version numbers say which is older.
   let [a, b] = snaps, swapped = false;
   if (compareVersions(a.manifest.version, b.manifest.version) > 0) { [a, b] = [b, a]; swapped = true; }

@@ -25,7 +25,7 @@ export function dataFolder({ platform = process.platform, home = os.homedir(), e
   return path.posix.join(env.XDG_DATA_HOME || path.posix.join(home, '.local', 'share'), COMMAND);
 }
 
-const EMPTY = () => ({ format: 1, extensions: {}, settings: { keep: 4, notify: true, owners: false }, lastCheck: null, places: [] });
+const EMPTY = () => ({ format: 1, extensions: {}, settings: { keep: 4, notify: true, owners: false, news: false }, lastCheck: null, places: [] });
 
 export class Library {
   constructor(folder) { this.folder = folder; }

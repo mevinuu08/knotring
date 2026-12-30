@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { findExtensions, deepStamp, browserFolders } from './browsers.js';
 import { openPath } from './open.js';
-import { takeSnapshot, compare, abilities } from '../engine/index.js';
+import { takeSnapshot, compare, abilities, describe, digest as shorten, DIGEST } from '../engine/index.js';
 import { LOOK } from '../engine/compare.js';
 import { ownersOf } from './owners.js';
 
@@ -47,20 +47,30 @@ export async function check(library, { folders = browserFolders(), pool, deep = 
           if (old.manifest.version === snap.manifest.version) silentEdit(report);
         } else result.problems.push({ name: snap.manifest.name, why: 'was updated, but the earlier copy could not be read' });
       }
-      changes.push({ key, place, ext, digest, fingerprint, snap, report, id });
+      changes.push({ key, place, ext, digest, fingerprint, snap, report, id, look: shorten(describe(snap)) });
     } catch (error) {
       result.problems.push({ name: known.extensions[key]?.name ?? ext.id, why: error.name === 'PackageError' ? error.message : `could not be read (${error.code ?? error.message})` });
     }
   }
 
+  // Extensions first seen by an older version of this program have no overview entry yet.
+  const looks = new Map();
+  for (const e of Object.values(known.extensions)) {
+    if (e.look?.v === DIGEST || changes.some((c) => c.key === e.key)) continue;
+    const current = e.versions.findLast((v) => v.kept && v.version === e.version);
+    if (!current) continue;
+    try { looks.set(e.key, shorten(describe(await library.summary(current.fingerprint, async () => takeSnapshot(await library.openKept(current.fingerprint), { study: pool?.study }))))); } catch { /* it stays without one */ }
+  }
+
   const askNow = known.settings.owners ? await owners(changes, known, askOwners, result) : new Map();
 
   await library.change(async (data) => {
-    for (const { key, place, ext, digest, fingerprint, snap, report, id } of changes) {
+    for (const [key, look] of looks) if (data.extensions[key]) data.extensions[key].look = look;
+    for (const { key, place, ext, digest, fingerprint, snap, report, id, look } of changes) {
       const m = snap.manifest;
       const e = data.extensions[key] ??= { key, id: ext.id, engine: ext.engine, name: m.name, firstSeen: time, versions: [], reports: [], places: {} };
       const isNew = !e.places[place];
-      e.name = m.name; e.version = m.version; e.can = abilities(m);
+      e.name = m.name; e.version = m.version; e.can = abilities(m); e.look = look;
       e.places[place] = { browser: ext.browser, browserName: ext.browserName, profile: ext.profileName, version: m.version, stamp: ext.stamp, deep: digest, fingerprint };
       if (!e.versions.some((v) => v.fingerprint === fingerprint)) e.versions.push({ version: m.version, fingerprint, seen: time, kept: true });
       const owner = askNow.get(key);

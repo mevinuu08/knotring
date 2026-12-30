@@ -146,6 +146,20 @@ select { min-height: 44px; padding: 4px 14px; border-radius: 14px 18px 15px 20px
   body { font-size: 16px; } .versus { grid-template-columns: minmax(0, 1fr); } .versus div { border-radius: 26px 22px 8px 8px; } .versus div + div { border-radius: 8px 8px 24px 28px; }
   .why, .more { margin-left: 0; } .change h3 button { font-size: 19px; } .slots li { padding: 14px 16px; min-height: 84px; } .area { font-size: 25px; } nav { gap: 18px; }
 }
+/* one extension: these are abilities, not alarms, so no red */
+.ability .group.l3 h2, .ability .group.l2 h2 { color: var(--leaf); }
+.ability .l3 .change h3 button::before { background: #d58a2c; } .ability .l2 .change h3 button::before { background: var(--sapline); }
+.ability .knot.l3 { fill: #d58a2c; } .ability .knot.l2 { fill: #7f9f5c; }
+.single { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; } .single[hidden] { display: none; }
+/* what all of them can do */
+.reach { padding-bottom: 0; } .reach .lead { margin-bottom: 14px; max-width: 1240px; }
+.rows > li { border-top: 1.5px solid var(--line); } .rows > li:last-child { border-bottom: 1.5px solid var(--line); }
+.rows summary { display: grid; grid-template-columns: 76px minmax(0, 1fr) minmax(0, 300px) 30px; align-items: center; gap: 0 18px; padding: 15px 0; min-height: 66px; font-weight: 500; font-size: 19px; cursor: pointer; }
+.rows summary::before { order: 4; } .rows b { font: 400 40px/1 'Young Serif', Georgia, serif; color: var(--leaf); } .rows .calm b { color: var(--soft); }
+.leaves { display: flex; flex-wrap: wrap; gap: 4px 5px; justify-content: end; } .leaves i { width: 12px; height: 18px; border-radius: 0 100% 0 100% / 0 70% 0 70%; background: var(--line); rotate: 12deg; } .leaves i:nth-child(3n) { rotate: -16deg; } .leaves i:nth-child(4n+1) { rotate: 30deg; } .leaves .on { background: var(--sapline); }
+.whos { display: flex; flex-wrap: wrap; gap: 6px 24px; padding: 2px 0 22px 94px; } .whos a { display: inline-block; padding: 6px 0; }
+.news { padding-block: 26px 0; } .news span { display: block; padding: 16px 24px; background: var(--field); border-radius: 26px 20px 28px 22px; }
+@media (max-width: 700px) { .rows summary { grid-template-columns: 46px minmax(0, 1fr) 24px; gap: 6px 12px; font-size: 17px; } .rows b { font-size: 31px; } .leaves { grid-column: 2; justify-content: start; order: 5; } .whos { padding-left: 58px; } }
 @media (prefers-reduced-motion: no-preference) { .fresh > .band > * { animation: fresh .28s ease-out; } @keyframes fresh { from { opacity: 0; } } }
 @media (forced-colors: active) { .buttons button, .button { border: 2px solid ButtonText; } .change h3 button::before { background: CanvasText; } }
 @media print { nav, .buttons, .back, .skip { display: none !important; } .hero, .lower { background: none; } pre { max-height: none; } .change { break-inside: avoid; } .heroin { grid-template-columns: 1.3fr 1fr; } }

@@ -16,6 +16,8 @@ Browser extensions update themselves silently. Most updates are fine. But some e
 
 <p align="center"><a href="https://mevinuu08.github.io/knotring/check/#example"><img src="docs/tool.webp" width="880" alt="Knotring on a computer, listing three updates worth a look, and on a phone, showing four changes in one update."></a></p>
 
+**New extension, or first day?** Knotring also shows what a single extension can do, and gives you the big picture of all of yours: “4 of your 12 extensions can see every website you visit”.
+
 It never says an extension is safe or dangerous. It says “worth a look”, “good to know” or “routine”, and why. The decision is yours.
 
 <p align="center"><img src="docs/vine.webp" width="880" alt=""></p>
@@ -37,9 +39,9 @@ It never says an extension is safe or dangerous. It says “worth a look”, “
 
 ## Two ways to use it
 
-**On any phone, tablet or computer:** open [the page](https://mevinuu08.github.io/knotring/check/) and choose two versions of an extension (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). The comparing happens in your browser, so the files never leave your device. No files at hand? [See an example](https://mevinuu08.github.io/knotring/check/#example).
+**On any phone, tablet or computer:** open [the page](https://mevinuu08.github.io/knotring/check/) and choose two versions of an extension to compare them, or just one to see what it can do (`.crx`, `.xpi`, `.zip`; on a computer also an unpacked folder). Everything happens in your browser, so the files never leave your device. No files at hand? [See an example](https://mevinuu08.github.io/knotring/check/#example).
 
-**On Windows, Mac and Linux, always watching:** the program finds the extensions in Chrome, Edge, Brave, Firefox and their relatives, keeps a private copy of each version, and tells you when an update is worth a look. The first time is only a starting point. From the next update on, you see what changed.
+**On Windows, Mac and Linux, always watching:** the program finds the extensions in Chrome, Edge, Brave, Firefox and their relatives, keeps a private copy of each version, and tells you when an update is worth a look. On the first day you see what each of your extensions can do. From the next update on, you also see what changed.
 
 <p align="center"><img src="docs/vine.webp" width="880" alt=""></p>
 
@@ -91,6 +93,7 @@ Type these after the name of the program: `./knotring` on Mac and Linux, `.\knot
 | --- | --- |
 | (nothing) | Opens the page and keeps watching |
 | `compare old.crx new.crx` | Compares two versions |
+| `look extension.crx` | Shows what one extension can do. Also works with the name of a watched one |
 | `check` | Looks at your extensions once |
 | `watch` | Keeps looking, without a page |
 | `list` and `show 1` | Lists updates, shows one again |
@@ -138,7 +141,9 @@ Five of the six showed a real change of the kind it should report, such as start
 - No account, no tracking, no server of ours. The online page is hosted by GitHub, which sees that someone visits it, like any website. It does not see your files.
 - It reads only the folders where browsers keep extensions. Never your history, passwords or cookies.
 - It asks no store about your extensions. What you have installed stays on your computer.
-- **One exception, off by default:** "Ask Mozilla who publishes my Firefox add-ons". If you turn it on, Mozilla is asked for the developer's name when a Firefox add-on updates. Mozilla then learns that someone at your internet address asked about it.
+- **Two exceptions, both off until you turn them on:**
+  - "Ask Mozilla who publishes my Firefox add-ons". If you turn it on, Mozilla is asked for the developer's name when a Firefox add-on updates. Mozilla then learns that someone at your internet address asked about it.
+  - "Tell me when a new Knotring is out". If you turn it on, GitHub is asked once a day for the newest version number. GitHub then learns that someone at your internet address asked, and nothing about your extensions. Nothing is downloaded by itself.
 - Its own page is reachable from your computer only, at a secret address that changes at each start.
 
 Extension files are treated as hostile: their code is never run, damaged or oversized files are refused, and names and code are shown as plain text only.

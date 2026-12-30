@@ -9,6 +9,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch } from '../scripts/browsers.js';
 import { ATTACKS, ORDINARY } from './samples.js';
 import { zip, crx } from './pack.js';
+import { pretendHome } from './profile.js';
+import { check } from '../src/desktop/watch.js';
+import { serve } from '../src/desktop/server.js';
 
 const engine = process.env.ENGINE ?? 'chromium';
 const page = pathToFileURL(fileURLToPath(new URL('../dist/page.html', import.meta.url))).href;
@@ -43,6 +46,55 @@ test('two files give a report, in either order, without going online', using({},
   // Back returns to the start.
   await tab.getByRole('link', { name: 'Compare two others' }).click(); await wait(tab, /really change/);
 }));
+
+test('one file alone shows what it can do, and can be saved', using({ viewport: { width: 390, height: 800 } }, async (tab) => {
+  const alone = tab.getByRole('button', { name: 'See what this one can do' });
+  assert.equal(await alone.isVisible(), false);
+  await tab.setInputFiles('#files', save('one.crx', crx(lens.new)));
+  await alone.click(); await wait(tab, 'It can see and change every website');
+  assert.match(await tab.locator('.who').innerText(), /Lens Tool version 5\.8/);
+  assert.doesNotMatch(await tab.locator('main').innerText(), /undefined|null|worth a look/);
+  assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await tab.locator('.pick').first().focus(); await tab.keyboard.press('Enter');
+  assert.equal(await tab.evaluate(() => document.activeElement.getAttribute('aria-expanded')), 'true');
+  const [download] = await Promise.all([tab.waitForEvent('download'), tab.getByRole('button', { name: 'Save report' }).click()]);
+  assert.equal(download.suggestedFilename(), 'Lens Tool 5.8.html');
+  const file = path.join(folder, 'saved-look.html'); await download.saveAs(file);
+  await tab.goto(pathToFileURL(file).href); await wait(tab, 'It can see and change every website');
+}));
+
+test('after one file, the second one still compares them', using({}, async (tab) => {
+  await tab.setInputFiles('#files', save('one.crx', crx(lens.new)));
+  await tab.getByRole('button', { name: 'See what this one can do' }).waitFor();
+  await tab.setInputFiles('#files', save('two.zip', zip(lens.old)));
+  await wait(tab, /worth a look/);
+}));
+
+test('the first day: what all extensions can do, and each one by itself', async () => {
+  const h = pretendHome();
+  const samples = [lens.old, ORDINARY[Object.keys(ORDINARY)[0]].old, Object.values(ATTACKS)[2].old];
+  samples.forEach((files, i) => h.chromium('chrome', files, { id: 'abc'[i].repeat(32) }));
+  await check(h.library, { folders: h.folders });
+  let asked = 0;
+  const server = await serve({ library: h.library, page: readFileSync(new URL(page), 'utf8'), actions: { check: async () => ({ problems: [] }), news: async () => { asked++; } }, startup: { get: async () => false, set: async () => {} } });
+  const context = await browser.newContext({ viewport: { width: 1200, height: 800 } }); context.setDefaultTimeout(10_000);
+  try {
+    const tab = await context.newPage(), errors = [], outside = [];
+    tab.on('pageerror', (e) => errors.push(e.message)); tab.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    tab.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(server.address)) outside.push(r.url()); });
+    await tab.goto(server.address); await wait(tab, '2 of your 3 extensions can see every website you visit');
+    for (const width of [320, 768, 1366]) { await tab.setViewportSize({ width, height: 800 }); assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `too wide at ${width}`); }
+    await tab.locator('.rows summary').first().click();
+    assert.deepEqual((await tab.locator('.rows li').first().locator('.whos a').allInnerTexts()).sort(), ['Lens Tool', 'Work Guard']);
+    assert.match(await tab.locator('.rows .calm').innerText(), /1\s+needs none of this/);
+    await tab.locator('.whos').getByRole('link', { name: 'Lens Tool' }).click(); await wait(tab, 'It can see and change every website');
+    await tab.getByRole('link', { name: 'All extensions' }).click(); await wait(tab, /extensions can see/);
+    const news = tab.getByLabel(/Tell me when a new Knotring is out/);
+    assert.equal(await news.isChecked(), false); assert.equal(asked, 0);
+    await news.check(); await tab.waitForTimeout(400); assert.equal(asked, 1);
+    assert.deepEqual([errors, outside], [[], []]);
+  } finally { await context.close(); await server.close(); h.done(); }
+});
 
 test('a click while the screens fade is not lost', using({}, async (tab) => {
   // Slows every fade down, as on a very slow device.
@@ -86,6 +138,8 @@ for (const [name, width] of [['small phone', 320], ['phone', 390], ['tablet', 76
     assert.ok(r.over <= 0, `${where} is ${r.over}px too wide`); assert.deepEqual(r.small, [], where); assert.equal(r.tiny, 0, where);
   };
   await fits('start'); await tab.getByRole('button', { name: 'See an example' }).click(); await wait(tab, /worth a look/); await fits('report');
+  await tab.getByRole('link', { name: 'Compare two others' }).click(); await wait(tab, /really change/);
+  await tab.setInputFiles('#files', save(`fit${width}.crx`, crx(lens.new))); await fits('one file'); await tab.getByRole('button', { name: 'See what this one can do' }).click(); await wait(tab, /every website/); await fits('one extension');
 }));
 
 test('text stands out enough in light and dark', async () => {

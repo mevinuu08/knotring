@@ -83,3 +83,13 @@ test('opening the page: one program at a time, it stops cleanly, and starts agai
   const code = await second.stop('SIGTERM');
   if (process.platform !== 'win32') { assert.equal(code, 0); assert.ok(!existsSync(path.join(h.home, 'private', 'running.json'))); } // Windows has no polite stop signal
 }));
+
+test('look: one file, a watched extension by name, JSON and a page', using(async (h) => {
+  const file = save(h, 'a.crx', crx(lens.new)), page = path.join(h.home, 'look.html');
+  const [text, json, none, missing] = await Promise.all([cli(h, 'look', file, '--all'), cli(h, 'look', file, '--json', '--html', page), cli(h, 'look'), cli(h, 'look', path.join(h.home, 'nothing.crx'))]);
+  assert.equal(text.code, 0); assert.match(text.out, /WHAT STANDS OUT/); assert.match(text.out, /every website/); assert.match(text.out, /SMALL THINGS/);
+  assert.equal(JSON.parse(json.out).schema, 'knotring/look@1'); assert.match(readFileSync(page, 'utf8'), /"mode":"report"/);
+  assert.deepEqual([none.code, missing.code], [2, 1]);
+  h.chromium('chrome', lens.old); await cli(h, 'check');
+  assert.match((await cli(h, 'look', 'lens tool')).out, /Lens Tool {2}5\.7/);
+}));

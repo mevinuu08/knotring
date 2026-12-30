@@ -5,12 +5,12 @@ import { PERMISSIONS, FEATURES, READS, LISTENS, RUNS, ROLE, trackerName } from '
 
 export const LOOK = 3, KNOW = 2, ROUTINE = 1;
 export const LEVELS = { 3: 'worth a look', 2: 'good to know', 1: 'routine' };
-const NEAR = 1500; // characters: "in the same piece of code"
-const MAX_PLACES = 5;
+export const NEAR = 1500; // characters: "in the same piece of code"
+export const MAX_PLACES = 5;
 
 const minus = (a, b) => { const s = new Set(b); return a.filter((x) => !s.has(x)); };
-const count = (n, one, many = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
-const andList = (items, max = 4) => {
+export const count = (n, one, many = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+export const andList = (items, max = 4) => {
   const shown = items.slice(0, max), rest = items.length - shown.length;
   if (rest) return `${shown.join(', ')} and ${rest} more`;
   return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
@@ -24,8 +24,30 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+/**
+ * In the extension's own pages the browser refuses to turn text into code unless the safety
+ * settings allow it. Libraries often carry such code without it ever working.
+ */
+export function refusedIn(m) {
+  const mayEval = Object.values(m.csp).some((p) => p?.includes("'unsafe-eval'"));
+  return (kind, item) => !mayEval && !m.csp.sandbox && /^(eval|new-function|timer-text)$/.test(kind) && item.roles.length > 0 && !item.roles.includes('site');
+}
+export const officialUpdates = (u) => /^https?:\/\/(clients2\.google\.com\/service\/update2|edge\.microsoft\.com\/extensionwebstorebase|extensionupdater\.operacdn|versioncheck(-bg)?\.addons\.mozilla\.org)/.test(u ?? '');
+
+/** Ways to show where in a version something was seen. */
+export function pointer(snap) {
+  const text = snap.manifestText;
+  const inManifest = (value) => {
+    const at = text.indexOf(JSON.stringify(value));
+    const line = at < 0 ? 1 : text.slice(0, at).split('\n').length;
+    return { file: 'manifest.json', line, code: at < 0 ? String(value) : text.slice(Math.max(0, text.lastIndexOf('\n', at)), at + String(value).length + 3).replace(/\s+/g, ' ').trim().slice(-300) };
+  };
+  const place = ({ path, roles, f }) => ({ file: path, line: f.l, column: f.c, code: f.x, runs: roles.map((r) => ROLE[r])[0] ?? null, ...(f.u && { address: f.u }) });
+  return { inManifest, place, places: (items) => rank(items).slice(0, MAX_PLACES).map(place) };
+}
+
 /** Everything a snapshot does, arranged for looking up. */
-function index(snap) {
+export function index(snap) {
   const behaviours = new Map(), hosts = new Map(), shapes = new Set();
   const put = (map, key, item) => { const l = map.get(key); if (l) l.push(item); else map.set(key, [item]); };
   const take = (path, facts) => {
@@ -46,7 +68,7 @@ function index(snap) {
   for (const p of [...m.sites, ...m.optionalSites, m.homepage ?? '', ...m.connectable, ...Object.values(m.csp).join(' ').split(/\s+/)]) { const h = patternHost(p); if (h) named.add(siteOf(h)); }
   return { snap, m, behaviours, hosts, shapes, named };
 }
-const patternHost = (p) => /^(?:\*|https?|wss?):\/\/(?:\*\.)?([a-z0-9.-]+\.[a-z]{2,})/i.exec(p ?? '')?.[1]?.toLowerCase() ?? null;
+export const patternHost = (p) => /^(?:\*|https?|wss?):\/\/(?:\*\.)?([a-z0-9.-]+\.[a-z]{2,})/i.exec(p ?? '')?.[1]?.toLowerCase() ?? null;
 
 function covers(old, pattern) {
   if (old === pattern) return true;
@@ -64,13 +86,7 @@ export function compare(oldSnap, newSnap) {
   const findings = [], lighter = [], notes = [];
   const missing = `Not in version ${from}.`;
   const add = (f) => { findings.push({ evidence: [], before: missing, ...f }); return findings.at(-1); };
-  const inManifest = (text) => {
-    const at = newSnap.manifestText.indexOf(JSON.stringify(text));
-    const line = at < 0 ? 1 : newSnap.manifestText.slice(0, at).split('\n').length;
-    return { file: 'manifest.json', line, code: at < 0 ? String(text) : newSnap.manifestText.slice(Math.max(0, newSnap.manifestText.lastIndexOf('\n', at)), at + String(text).length + 3).replace(/\s+/g, ' ').trim().slice(-300) };
-  };
-  const place = ({ path, roles, f }) => ({ file: path, line: f.l, column: f.c, code: f.x, runs: roles.map((r) => ROLE[r])[0] ?? null, ...(f.u && { address: f.u }) });
-  const places = (items) => rank(items).slice(0, MAX_PLACES).map(place);
+  const { inManifest, place, places } = pointer(newSnap);
 
   // ---- who is behind it ----
   if (oldSnap.signer.id && newSnap.signer.id && oldSnap.signer.id !== newSnap.signer.id) {
@@ -86,8 +102,7 @@ export function compare(oldSnap, newSnap) {
   if (A.m.name !== B.m.name) add({ code: 'owner.name', area: 'owner', level: similar(A.m.name, B.m.name) ? ROUTINE : KNOW, title: 'The extension has a new name', why: 'This can be a simple rebrand, or a sign that somebody else runs it now.', evidence: [inManifest(newSnap.manifestText.includes('__MSG_') ? 'name' : B.m.name)], before: A.m.name, after: B.m.name });
   const homes = [A.m.homepage, B.m.homepage].map((u) => hostOf(u ?? '')?.host ?? null);
   if (homes[0] && homes[1] && siteOf(homes[0]) !== siteOf(homes[1])) add({ code: 'owner.homepage', area: 'owner', level: KNOW, title: 'The home page moved to another site', why: 'A project can move house, but this also happens when an extension changes hands.', evidence: [inManifest(B.m.homepage)], before: A.m.homepage, after: B.m.homepage });
-  const official = (u) => /^https?:\/\/(clients2\.google\.com\/service\/update2|edge\.microsoft\.com\/extensionwebstorebase|extensionupdater\.operacdn|versioncheck(-bg)?\.addons\.mozilla\.org)/.test(u ?? '');
-  if (A.m.updateUrl !== B.m.updateUrl && B.m.updateUrl && !official(B.m.updateUrl)) add({ code: 'owner.update', area: 'owner', level: LOOK, title: 'Future updates come from a different place', why: 'Updates from this address do not go through a browser store’s checks.', evidence: [inManifest(B.m.updateUrl)], before: A.m.updateUrl ?? 'The browser store', after: B.m.updateUrl });
+  if (A.m.updateUrl !== B.m.updateUrl && B.m.updateUrl && !officialUpdates(B.m.updateUrl)) add({ code: 'owner.update', area: 'owner', level: LOOK, title: 'Future updates come from a different place', why: 'Updates from this address do not go through a browser store’s checks.', evidence: [inManifest(B.m.updateUrl)], before: A.m.updateUrl ?? 'The browser store', after: B.m.updateUrl });
 
   // ---- permissions ----
   const usedBy = (permission) => FEATURES.filter(([, w]) => w.needs.includes(permission)).flatMap(([, w]) => B.behaviours.get('api:' + w.id) ?? []).concat(permission === 'clipboardRead' ? B.behaviours.get('reads:clipboard') ?? [] : []);
@@ -164,10 +179,7 @@ export function compare(oldSnap, newSnap) {
   const beforeText = (how) => (how === 'first' ? `Version ${from} did not do this.` : how === 'moved' ? 'It did this before, but in another part of the extension.' : 'It already did this elsewhere in its code.');
   const sensitive = []; // new or old, used below to judge new addresses standing next to them
 
-  // In the extension's own pages the browser refuses to turn text into code unless the
-  // safety settings allow it. Libraries often carry such code without it ever working.
-  const mayEval = Object.values(B.m.csp).some((p) => p?.includes("'unsafe-eval'"));
-  const refused = (kind, item) => !mayEval && !B.m.csp.sandbox && /^(eval|new-function|timer-text)$/.test(kind) && item.roles.length > 0 && !item.roles.includes('site');
+  const refused = refusedIn(B.m);
 
   const running = new Map();
   for (const [kind, words] of Object.entries(RUNS)) {

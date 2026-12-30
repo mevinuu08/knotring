@@ -25,3 +25,9 @@ test('going back to the clean version is not reported as new behaviour', async (
     assert.ok(r.notes.some((n) => n.includes('wrong order')));
   }
 });
+
+test('a permission with an odd name is reported, not mistaken for something else', async () => {
+  const files = (version, permissions) => ({ 'manifest.json': { manifest_version: 3, name: 'One', version, permissions } });
+  const r = await report(files('1', []), files('2', ['constructor', 'toString']));
+  assert.deepEqual(r.findings.map((f) => f.title).sort(), ['It asks for a new permission: constructor', 'It asks for a new permission: toString']);
+});

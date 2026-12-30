@@ -27,7 +27,7 @@ export async function buildSite() {
   writeFileSync(new URL('index.html', out), readFileSync(at('site/index.html'), 'utf8').replace(/\{\{(\w+)\}\}/g, (all, k) => { if (!(k in parts)) throw new Error(`Unknown part ${all}`); return parts[k]; }));
   const grove = Array.from({ length: 167 }, (_, i) => `.grove i:nth-child(${i + 1}){rotate:${between(-60, 60)}deg;scale:${between(0.8, 1.15)}}`).join('');
   writeFileSync(new URL('style.css', out), readFileSync(at('site/style.css'), 'utf8') + grove);
-  for (const f of ['site.js', 'icon.svg', 'wood.webp', 'phone.webp', 'computer.webp', 'share.jpg']) cpSync(at(`site/${f}`), new URL(f, out));
+  for (const f of ['site.js', 'icon.svg', 'wood.webp', 'phone.webp', 'computer.webp', 'overview.webp', 'share.jpg']) cpSync(at(`site/${f}`), new URL(f, out));
   for (const f of ['text.woff2', 'title.woff2', 'OFL.txt']) cpSync(at(`src/ui/fonts/${f}`), new URL(f, out));
   writeFileSync(new URL('check/index.html', out), (await buildPage()).replace('<a class="brand" href="#">', '<a class="brand" href="../">'));
   console.log('dist/site');
