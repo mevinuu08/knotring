@@ -1,6 +1,6 @@
 {
   "name": "knotring",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "See what a browser extension update really changed, in plain language. Runs on your own device.",
   "type": "module",
   "license": "MIT",

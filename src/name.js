@@ -1,4 +1,4 @@
 // The one place the product name lives, so that renaming is a one-line change.
 export const NAME = 'Knotring';
 export const COMMAND = 'knotring';
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
