@@ -59,18 +59,27 @@ test('check, list, show, copy, startup and forget', using(async (h) => {
   assert.equal((await cli(h, 'forget', '--yes')).code, 0); assert.ok(!existsSync(path.join(h.home, 'private', 'library.json')));
 }));
 
-test('opening the page: one program at a time, and it stops cleanly', { skip: process.platform === 'win32' }, using(async (h) => {
+test('opening the page: one program at a time, it stops cleanly, and starts again after being cut off', using(async (h) => {
   h.chromium('chrome', lens.old);
-  const c = start(h, ['--no-open']);
-  let out = '';
-  const address = await new Promise((ok, no) => { c.stdout.on('data', (d) => { out += d; const m = /http:\/\/127\.0\.0\.1:\d+\/\S+\//.exec(out); if (m) ok(m[0]); }); c.on('close', () => no(new Error('stopped early: ' + out))); });
-  const page = await (await fetch(address)).text();
-  assert.match(page, /"mode":"app"/);
-  await fetch(address + 'api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-  assert.equal(Object.keys((await (await fetch(address + 'api/state')).json()).extensions).length, 1);
-  const again = await cli(h, '--no-open');
-  assert.match(again.out, /already running/); assert.ok(again.out.includes(address));
-  const done = new Promise((ok) => c.on('close', ok));
-  c.kill('SIGTERM');
-  assert.equal(await done, 0); assert.ok(!existsSync(path.join(h.home, 'private', 'running.json')));
+  const open = async () => {
+    const c = start(h, ['--no-open']);
+    let out = '';
+    const closed = new Promise((ok) => c.on('close', ok));
+    const address = await new Promise((ok, no) => { c.stdout.on('data', (d) => { out += d; const m = /http:\/\/127\.0\.0\.1:\d+\/\S+\//.exec(out); if (m) ok(m[0]); }); c.on('close', () => no(new Error('stopped early: ' + out))); });
+    return { address, stop: (signal) => { c.kill(signal); return closed; } };
+  };
+  const first = await open(), { address } = first;
+  try {
+    const page = await (await fetch(address)).text();
+    assert.match(page, /"mode":"app"/);
+    await fetch(address + 'api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(Object.keys((await (await fetch(address + 'api/state')).json()).extensions).length, 1);
+    const again = await cli(h, '--no-open');
+    assert.match(again.out, /already running/); assert.ok(again.out.includes(address));
+  } finally { await first.stop('SIGKILL'); }
+  const second = await open(); // the note left by the first one must not block it
+  assert.notEqual(second.address, address);
+  assert.match(await (await fetch(second.address)).text(), /"mode":"app"/);
+  const code = await second.stop('SIGTERM');
+  if (process.platform !== 'win32') { assert.equal(code, 0); assert.ok(!existsSync(path.join(h.home, 'private', 'running.json'))); } // Windows has no polite stop signal
 }));

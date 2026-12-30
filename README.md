@@ -101,7 +101,9 @@ Five of the six showed a real change of the kind it should report, such as start
 - The attack examples were written by the same people as the tool. Real attackers will think of other tricks.
 - It works with English texts only.
 
-**Not tested yet:** real Windows and Mac computers (their folders and commands are only simulated in tests), real installed browsers with real profiles (only pretend profiles), and real phones (only phone-sized windows in the engines of Chrome, Firefox and Safari). The page needs a browser from 2023 or later. Browsers installed on Linux through Snap or Flatpak are searched for in their usual places, but that is also untested. The file `.github/workflows/check.yml` would run the tests on Windows, Mac and Linux, but it has not run yet.
+**Where it was tested:** GitHub runs every test on Windows, Mac and Linux after each change, including the finished program and the page in the engines of Chrome, Firefox and Safari. Those tests use pretend browser profiles.
+
+**Not tested yet:** browsers that people really use every day, real phones (only phone-sized windows), and by hand on Windows and Mac: the messages it shows and starting with the computer. The page needs a browser from 2023 or later. Browsers installed on Linux through Snap or Flatpak are searched for in their usual places, but that is also untested.
 
 ## Other tools
 
