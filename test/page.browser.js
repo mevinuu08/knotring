@@ -96,3 +96,9 @@ test('text stands out enough in light and dark', async () => {
     assert.deepEqual(weak, [], colorScheme);
   })();
 });
+
+test('the makers are named at the bottom, in a link that keeps your page open', using({}, async (tab) => {
+  const link = tab.getByRole('link', { name: 'Built with Webbinger Team' });
+  assert.equal(await link.getAttribute('href'), 'https://github.com/webbingerteam-design');
+  assert.equal(await link.getAttribute('target'), '_blank'); assert.match(await link.getAttribute('rel'), /noreferrer/);
+}));

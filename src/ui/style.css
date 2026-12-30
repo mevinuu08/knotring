@@ -114,6 +114,10 @@ summary::before { content: '+'; display: grid; place-items: center; width: 28px;
 table { border-collapse: collapse; width: 100%; font-size: 15px; } th, td { text-align: start; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; } td:last-child, th:last-child { text-align: end; white-space: nowrap; padding-right: 4px; } td.file { font-weight: 500; }
 .foot { color: var(--soft); max-width: none; } .foot, .foot * { font-size: 16px; } p.foot { text-align: center; padding-block: 34px; text-wrap: balance; }
 
+.made { display: grid; place-items: center; padding: 26px max(5vw, 18px) calc(30px + env(safe-area-inset-bottom, 0px)); border-top: 1.5px solid var(--line); }
+.made a { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 24px 7px 8px; background: var(--field); color: var(--ink); text-decoration: none; border-radius: 30px 38px 32px 40px / 34px 28px 38px 30px; } .made a:hover strong { text-decoration: underline; text-underline-offset: .18em; }
+.made strong { font-family: 'Commissioner Flair', Commissioner, system-ui, sans-serif; font-weight: 640; font-size: 1.12em; } .made .mark { display: grid; place-items: center; width: 36px; height: 34px; background: var(--leaf); color: var(--leafink); font: 640 18px/1 'Commissioner Flair', Commissioner, system-ui, sans-serif; border-radius: 52% 48% 45% 55% / 48% 55% 45% 52%; }
+
 .compare .lower { background: none; }
 .drop { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 24px 4vw; }
 .drop .ground { order: 2; justify-self: center; width: min(100%, 500px); transition: scale .35s; } .over .ground { scale: 1.06; }

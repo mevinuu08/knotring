@@ -148,3 +148,7 @@ The test examples are harmless and self-written. They imitate cases reported in 
 The comparing part is in `src/engine` and has one dependency, [acorn](https://github.com/acornjs/acorn). It works in Node.js and in browsers.
 
 MIT licence. The [Commissioner](https://github.com/kosbarts/Commissioner) font is included under the SIL Open Font License (`src/ui/fonts/OFL.txt`).
+
+## Team
+
+Built with [Webbinger Team](https://github.com/webbingerteam-design).
